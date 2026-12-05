@@ -39,6 +39,19 @@ count = count + 1;  // ✅ now fine
 > [!TIP]
 > **Why does Rust do this?** Immutability by default eliminates a massive class of bugs — accidental state changes, race conditions in concurrent code, and unexpected side effects. If something changes that you didn't intend to change, Rust tells you immediately.
 
+Which binding you want:
+
+```mermaid
+flowchart TB
+  start["You want a name for a value"] --> again{"Will you assign to this same binding again?"}
+  again -->|yes| mutable["let mut count = 0"]
+  again -->|no| baked{"Is it a const item, fixed when the program is compiled?"}
+  baked -->|yes| constant["const MAX_SCORE: u32 = 100"]
+  baked -->|no| immutable["let score = 0"]
+```
+
+Shadowing, in section 03, is another `let` on the same name. The `yes` branch is `let mut`, which keeps one binding and one type. Shadowing makes a new binding, so the type can change.
+
 ---
 
 ## 02 · Rust's `const` — stricter than you think
@@ -71,6 +84,21 @@ const MAX_SCORE: u32 = 100;
 > [!NOTE]
 > Rust `const` requires an explicit type annotation — always. You cannot write `const X = 5`; it must be `const X: u32 = 5`. And by convention, constants are `SCREAMING_SNAKE_CASE`.
 
+The protection stops in different places:
+
+```text
+JavaScript
+  const config = { debug: false }
+  config = {}           the name is stuck, this throws
+  config.debug = true   the object inside can still change
+
+Rust
+  const MAX_SCORE: u32 = 100
+  the type is written out
+  there is no mut form of const
+  each use site receives the value 100, placed there at compile time
+```
+
 ---
 
 ## 03 · Shadowing — Rust's surprising superpower
@@ -86,6 +114,16 @@ let x = "hello";    // x is now &str — a different type entirely!
 // Each `let x` creates a NEW binding.
 // The previous one is gone from scope.
 ```
+
+Read the `let`s from top to bottom. The name `x` means the latest binding.
+
+```mermaid
+flowchart TB
+  step1["1. let x = 5<br/>binding A, i32"] --> step2["2. let x = x * 2<br/>binding B, i32 10<br/>A is hidden"]
+  step2 --> step3["3. let x = a string slice<br/>binding C<br/>B is hidden"]
+```
+
+`let mut x = 5` and then `x = "hello"` does not compile. One `mut` binding keeps its type.
 
 A practical example — transforming a value without inventing a new name:
 
@@ -151,6 +189,20 @@ let index: i32 = 2;
 let arr = [10, 20, 30];
 // arr[index]           ❌ — indexes must be usize
 let v = arr[index as usize];  // ✅
+```
+
+Both fixes are the same kind of step. You name the conversion with `as`.
+
+```mermaid
+flowchart LR
+  subgraph addition ["Addition"]
+    rawAdd["i32 plus f64"] --> rawAddNo["compile error"]
+    castAdd["cast the i32 to f64, then add"] --> castAddYes["an f64"]
+  end
+  subgraph indexing ["Indexing"]
+    rawIndex["index with an i32"] --> rawIndexNo["compile error"]
+    castIndex["cast the index to usize"] --> castIndexYes["the element"]
+  end
 ```
 
 ---

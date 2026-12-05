@@ -19,6 +19,28 @@ In JS you'd manage your Node version with **nvm**, and install packages with **n
 > [!TIP]
 > Think of `rustup` as nvm, and `cargo` as npm + node + npx + jest all rolled into one binary.
 
+In the diagram, a line joins the tool with the same job. The arrow is a real call: `cargo` runs `rustc`. You rarely type `rustc` yourself.
+
+```mermaid
+flowchart LR
+  subgraph jsCol ["JavaScript"]
+    direction TB
+    nvm["nvm"]
+    npm["npm"]
+    nodeCmd["node"]
+  end
+  subgraph rsCol ["Rust"]
+    direction TB
+    rustup["rustup"]
+    cargo["cargo"]
+    rustc["rustc"]
+  end
+  nvm --- rustup
+  npm --- cargo
+  nodeCmd --- cargo
+  cargo --> rustc
+```
+
 ---
 
 ## Installing Rust
@@ -111,6 +133,19 @@ cargo run
 # Hello, world!
 ```
 
+`cargo run` is those log lines as a path. JavaScript would hand `index.js` to `node`. Rust compiles a binary, then runs that binary.
+
+```mermaid
+flowchart TB
+  source["src/main.rs"] --> cargoRun["cargo run"]
+  manifest["Cargo.toml"] --> cargoRun
+  cargoRun --> compileStep["rustc compiles a binary"]
+  compileStep --> binary["target/debug/my-app"]
+  binary --> hello["Hello, world!"]
+```
+
+The first pass does the whole path. The next pass recompiles only what changed.
+
 ---
 
 ## What JS developers find surprising
@@ -130,6 +165,16 @@ my-app/
 ├── src/
 │   └── main.rs
 └── target/       ← compiled output lives here (gitignore this)
+```
+
+The project folder stays small. Downloaded crates live in one shared cache. Build output is the heavy folder, and it stays inside the project.
+
+```mermaid
+flowchart TB
+  project["my-app"] --> manifest["Cargo.toml and Cargo.lock"]
+  project --> source["src/main.rs"]
+  project --> targetDir["target, the compiled binary"]
+  manifest -.-> cache[".cargo in your home directory, shared by every project"]
 ```
 
 ### 3. `Cargo.lock` — commit it or not?

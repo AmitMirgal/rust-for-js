@@ -41,7 +41,7 @@ count = count + 1;  // ✅ now fine
 
 Which binding you want:
 
-![let score is one slot you cannot write. let mut count overwrites that same slot. const MAX_SCORE is the number 100 placed into the binary, not a slot.](./diagrams/02-bindings.png)
+![let score is one slot you cannot write. let mut count overwrites that same slot. const MAX_SCORE is the number 100 placed into the binary, not a slot.](./diagrams/02-bindings.gif)
 
 Shadowing, in section 03, is another `let` on the same name. The `yes` branch is `let mut`, which keeps one binding and one type. Shadowing makes a new binding, so the type can change.
 
@@ -79,7 +79,7 @@ const MAX_SCORE: u32 = 100;
 
 The protection stops in different places:
 
-![JavaScript const freezes the name and still lets a field change. Rust const MAX_SCORE is the value 100 compiled into each use, with no object behind the name.](./diagrams/02-const.png)
+![JavaScript const freezes the name and still lets a field change. Rust const MAX_SCORE is the value 100 compiled into each use, with no object behind the name.](./diagrams/02-const.gif)
 
 ---
 
@@ -99,7 +99,7 @@ let x = "hello";    // x is now &str — a different type entirely!
 
 Read the `let`s from top to bottom. The name `x` means the latest binding.
 
-![Three lets on x. Binding A is i32 5, then hidden by binding B, i32 10. Binding C is an &str pointing at hello in the binary. A mut binding cannot change type this way.](./diagrams/02-shadow.png)
+![Three lets on x. Binding A is i32 5, then hidden by binding B, i32 10. Binding C is an &str pointing at hello in the binary. A mut binding cannot change type this way.](./diagrams/02-shadow.gif)
 
 `let mut x = 5` and then `x = "hello"` does not compile. One `mut` binding keeps its type.
 
@@ -171,7 +171,7 @@ let v = arr[index as usize];  // ✅
 
 Both fixes are the same kind of step. You name the conversion with `as`.
 
-![i32 10 and f64 3.14 have no plus. a as f64 produces 10.0, and 10.0 + 3.14 is 13.14. An i32 cannot index. index as usize selects 30.](./diagrams/02-cast.png)
+![i32 10 and f64 3.14 have no plus. a as f64 produces 10.0, and 10.0 + 3.14 is 13.14. An i32 cannot index. index as usize selects 30.](./diagrams/02-cast.gif)
 
 ---
 

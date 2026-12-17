@@ -355,6 +355,15 @@
     border-bottom: 1px solid #2a2a2a;
   }
   .file span { color: var(--muted); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; }
+  .beat-wait { visibility: hidden !important; }
+  .heapbox.freed {
+    background: #1a1012 !important;
+    border: 1px dashed var(--red) !important;
+  }
+  .heapbox.freed .region { color: var(--red) !important; }
+  .heapbox.freed .bytes { opacity: 0.45; }
+  .arrow.grow i { transform: scaleX(0.14); transform-origin: left center; }
+  .hot { box-shadow: 0 0 0 1px rgba(243, 88, 21, 0.65); }
 </style>
 </head>
 <body>
@@ -1335,5 +1344,234 @@
   <p class="note"><span class="mono">rect1.width</span> is the field 30. <span class="mono">rect1.width()</span> is the method, and it returns a bool: width &gt; 0. Parentheses choose the method.</p>
 </article>
 
+<script>
+(function () {
+  function groupFlow(el) {
+    var beats = [];
+    var kids = Array.prototype.slice.call(el.children);
+    for (var i = 0; i < kids.length; i++) {
+      var cur = kids[i];
+      if (cur.matches(".arrow")) {
+        var nxt = kids[i + 1];
+        beats.push(nxt ? [cur, nxt] : [cur]);
+        if (nxt) i++;
+      } else {
+        beats.push([cur]);
+      }
+    }
+    return beats;
+  }
+
+  function groupSteps(kids) {
+    var beats = [];
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i].matches(".step-label") && kids[i + 1] && !kids[i + 1].matches(".step-label")) {
+        var parts = kids[i + 1].matches(".flow, .compare") ? groupFlow(kids[i + 1]) : [[kids[i + 1]]];
+        parts[0] = [kids[i]].concat(parts[0]);
+        beats = beats.concat(parts);
+        i++;
+      } else if (kids[i].matches(".flow, .compare")) {
+        beats = beats.concat(groupFlow(kids[i]));
+      } else {
+        beats.push([kids[i]]);
+      }
+    }
+    return beats;
+  }
+
+  function buildGeneric(sheet) {
+    var beats = [];
+    var skip = new Set();
+    var kids = Array.prototype.filter.call(sheet.children, function (el) {
+      return !el.matches(".top, .legend");
+    });
+    for (var i = 0; i < kids.length; i++) {
+      var el = kids[i];
+      if (skip.has(el)) continue;
+      if (el.matches(".note")) {
+        beats.push([el]);
+        continue;
+      }
+      if (el.matches(".compare, .flow")) {
+        beats = beats.concat(groupFlow(el));
+        continue;
+      }
+      if (el.matches(".steps, .stacky")) {
+        beats = beats.concat(groupSteps(Array.prototype.slice.call(el.children)));
+        continue;
+      }
+      if (el.matches(".step-label") && kids[i + 1] && !kids[i + 1].matches(".step-label, .note")) {
+        var nxt = kids[i + 1];
+        var parts = nxt.matches(".flow, .compare") ? groupFlow(nxt) : [[nxt]];
+        parts[0] = [el].concat(parts[0]);
+        beats = beats.concat(parts);
+        skip.add(nxt);
+        continue;
+      }
+      beats.push([el]);
+    }
+    return beats;
+  }
+
+  var CUSTOM = {
+    "02-bindings": function (sheet) {
+      var panes = Array.prototype.slice.call(sheet.querySelectorAll(".compare > .pane"));
+      return [[panes[0]], [panes[1]], [panes[1]], [panes[2]], [sheet.querySelector(".note")]];
+    },
+    "02-const": function (sheet) {
+      var panes = Array.prototype.slice.call(sheet.querySelectorAll(".compare > .pane"));
+      return [[panes[0]], [panes[0]], [panes[1]]];
+    },
+    "03-i32-call": function (sheet) {
+      var panes = Array.prototype.slice.call(sheet.querySelectorAll(".compare > .pane"));
+      return [[panes[0]], [panes[1]], [panes[1]], [sheet.querySelector(".note")]];
+    },
+    "04-copy-int": function (sheet) {
+      var slots = Array.prototype.slice.call(sheet.querySelectorAll(".slot"));
+      return [[slots[0]], [slots[1]], [sheet.querySelector(".note")]];
+    },
+    "04-takes": function (sheet) {
+      var moved = sheet.querySelector(".slot.moved");
+      var mem = sheet.querySelector(".mem");
+      return [[mem], [moved, mem], [moved, mem], [sheet.querySelector(".note")]];
+    },
+    "06-update": function (sheet) {
+      var panes = Array.prototype.slice.call(sheet.querySelectorAll(".compare > .pane"));
+      var mems = Array.prototype.slice.call(panes[1].querySelectorAll(":scope > .mem"));
+      return [[panes[0]], [panes[1], mems[0]], [mems[1]], [sheet.querySelector(".note")]];
+    }
+  };
+
+  function build(sheet) {
+    var beats = (CUSTOM[sheet.id] || buildGeneric)(sheet);
+    return beats.filter(function (beat) {
+      return beat.every(Boolean);
+    });
+  }
+
+  function setText(el, value) {
+    if (!el) return;
+    if (el.dataset.orig == null) el.dataset.orig = el.textContent;
+    el.textContent = value;
+  }
+
+  function keepClass(el) {
+    if (el && el.dataset.origClass == null) el.dataset.origClass = el.className;
+  }
+
+  function prep(sheet) {
+    sheet.querySelectorAll("[data-orig]").forEach(function (el) {
+      el.textContent = el.dataset.orig;
+    });
+    sheet.querySelectorAll("[data-orig-class]").forEach(function (el) {
+      el.className = el.dataset.origClass;
+    });
+  }
+
+  var MUT = {
+    "02-bindings": function (sheet, index, last) {
+      var num = sheet.querySelectorAll(".num")[1];
+      if (last) return;
+      if (index < 2) setText(num, "0");
+      else if (index === 2) setText(num, "1");
+    },
+    "02-const": function (sheet, index, last) {
+      var pill = sheet.querySelector(".pill");
+      if (last) return;
+      if (index === 0) setText(pill, "debug: false");
+      else if (index === 1) setText(pill, "debug: true");
+    },
+    "03-i32-call": function (sheet, index, last) {
+      var next = sheet.querySelectorAll(".pane")[0].querySelectorAll(".slot")[1];
+      var n = sheet.querySelectorAll(".pane")[1].querySelector(".num");
+      if (index < 2) next.classList.add("beat-wait");
+      if (last) return;
+      if (index < 2) setText(n, "1");
+      else setText(n, "2");
+    },
+    "04-scope": function (sheet, index) {
+      if (index < 2) return;
+      var heap = sheet.querySelector(".pane.rs .heapbox");
+      keepClass(heap);
+      heap.classList.add("freed");
+    },
+    "04-takes": function (sheet, index) {
+      var b = sheet.querySelector(".mem .slot-head b");
+      var region = sheet.querySelector(".mem .frame .region");
+      var heap = sheet.querySelector(".heapbox");
+      var heapRegion = heap.querySelector(".region");
+      if (index === 0) {
+        setText(b, "s");
+        setText(region, "main · before the call");
+        setText(heapRegion, "Heap buffer");
+        return;
+      }
+      if (index === 1) {
+        setText(heapRegion, "Still alive inside the call");
+        return;
+      }
+      keepClass(heap);
+      heap.classList.add("freed");
+    },
+    "05-slice": function (sheet, index) {
+      var cells = Array.prototype.slice.call(sheet.querySelectorAll(".cell"));
+      cells.forEach(keepClass);
+      if (index === 0) cells.forEach(function (c) { c.classList.remove("a", "b"); });
+      else if (index === 1) cells.forEach(function (c) { c.classList.remove("b"); });
+    },
+    "06-update": function (sheet, index) {
+      if (index >= 2) return;
+      var pane = sheet.querySelector(".pane");
+      var slot = pane.querySelector(".slot.moved");
+      var chip = slot.querySelector(".chip");
+      keepClass(slot);
+      slot.classList.remove("moved");
+      keepClass(chip);
+      chip.className = "chip own";
+      setText(chip, "owner");
+      setText(pane.querySelector("h3"), "user1 before the update");
+      var oks = pane.querySelectorAll(".chip.ok");
+      setText(oks[0], "true");
+      setText(oks[1], "1");
+    }
+  };
+
+  window.applyBeat = function (id, index, phase) {
+    var sheet = document.getElementById(id);
+    var beats = sheet._beats || (sheet._beats = build(sheet));
+    var last = beats.length - 1;
+    if (index > last) index = last;
+    prep(sheet);
+    sheet.querySelectorAll(".beat-wait").forEach(function (el) { el.classList.remove("beat-wait"); });
+    sheet.querySelectorAll(".hot").forEach(function (el) { el.classList.remove("hot"); });
+    sheet.querySelectorAll(".grow").forEach(function (el) { el.classList.remove("grow"); });
+    sheet.querySelectorAll(".freed").forEach(function (el) { el.classList.remove("freed"); });
+
+    var first = new Map();
+    var all = new Set();
+    beats.forEach(function (els, i) {
+      els.forEach(function (el) {
+        all.add(el);
+        if (!first.has(el)) first.set(el, i);
+      });
+    });
+    var shown = new Set();
+    for (var i = 0; i <= index; i++) beats[i].forEach(function (el) { shown.add(el); });
+    all.forEach(function (el) {
+      el.classList.toggle("beat-wait", !shown.has(el));
+      if (first.get(el) === index && shown.has(el)) el.classList.add("hot");
+    });
+    if (phase === "in") {
+      (beats[index] || []).forEach(function (el) {
+        if (first.get(el) !== index) return;
+        var arrows = el.matches(".arrow") ? [el] : Array.prototype.slice.call(el.querySelectorAll(".arrow"));
+        arrows.forEach(function (a) { a.classList.add("grow"); });
+      });
+    }
+    if (MUT[id]) MUT[id](sheet, index, index === last);
+    return beats.length;
+  };
+})();
+</script>
 </body>
 </html>

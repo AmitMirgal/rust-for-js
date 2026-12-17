@@ -55,7 +55,7 @@ fn main() {
 
 The fields live with the value. The two `String` fields own their buffers, the same way a `String` binding did in episode 04.
 
-![user1 stores active and sign_in_count beside two String headers. username points at someusername123. email points at someone@example.com.](./diagrams/06-user.png)
+![user1 stores active and sign_in_count beside two String headers. username points at someusername123. email points at someone@example.com.](./diagrams/06-user.gif)
 
 The whole binding is mutable, or none of it is. You cannot mark a single field `mut`. The next block does not compile. `E0594`, "cannot assign to `user1.email`, as `user1` is not declared as mutable".
 
@@ -157,7 +157,7 @@ fn main() {
 
 `..` moves, the same way assignment moved in episode 04. `username` is a `String`, so it moves into `user2`. `active` and `sign_in_count` are `Copy`, so they are copied. `email` was replaced, so `user1.email` is still `user1`'s.
 
-![user2's email is a new buffer, another@example.com. username moves from user1 to user2. user1 keeps its email. active and sign_in_count are copied.](./diagrams/06-update.png)
+![user2's email is a new buffer, another@example.com. username moves from user1 to user2. user1 keeps its email. active and sign_in_count are copied.](./diagrams/06-update.gif)
 
 The copied fields and the leftover `email` still read.
 
@@ -342,7 +342,7 @@ fn main() {
 
 The three receivers are the three borrows from episode 05:
 
-![area takes &self and reads 30 by 50. set_width takes &mut self and writes. into_width takes self, so the caller loses rect1.](./diagrams/06-receivers.png)
+![area takes &self and reads 30 by 50. set_width takes &mut self and writes. into_width takes self, so the caller loses rect1.](./diagrams/06-receivers.gif)
 
 `area` is the shared receiver. The caller keeps `rect1`.
 

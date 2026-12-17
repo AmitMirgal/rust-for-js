@@ -37,8 +37,8 @@ If a concept has no JS equivalent (ownership, lifetimes, the borrow checker), th
 | [02](./episode-02-variables-types-mutability.md) | **Variables & types** | `let`, `const`, mutability, type inference |
 | [03](./episode-03-functions-expressions.md) | **Functions** | `fn`, return values, expressions vs statements |
 | [04](./episode-04-ownership.md) | **Ownership** | moves, `clone`, `Copy`, `drop` |
-| 05 | **Borrowing & references** | `&`, `&mut`, the borrow checker *(coming soon)* |
-| 06 | **Structs** | Like JS objects, but typed and without a prototype chain *(coming soon)* |
+| [05](./episode-05-borrowing.md) | **Borrowing & references** | `&`, `&mut`, the borrow checker, slices |
+| [06](./episode-06-structs.md) | **Structs** | fields, update syntax, methods |
 | 07 | **Enums & pattern matching** | Better than `switch`, nothing like it in JS *(coming soon)* |
 | 08 | **Error handling** | `Result`, `Option` — no more `try/catch` *(coming soon)* |
 | 09 | **Closures & iterators** | `.map()`, `.filter()` — familiar but with new rules *(coming soon)* |

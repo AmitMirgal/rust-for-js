@@ -759,6 +759,6 @@ fn main() {
 
 ## Up next. Episode 05
 
-**Borrowing and references.**
+**[Borrowing and references](./episode-05-borrowing.md).**
 
 `calculate_length` had to give the `String` back because the parameter took ownership. A reference lets a function use a value while the caller stays the owner.

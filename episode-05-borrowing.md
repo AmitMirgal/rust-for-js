@@ -45,17 +45,7 @@ fn main() {
 
 `s1` still owns the buffer. The parameter points at `s1`. When `s` goes out of scope, the buffer stays.
 
-```text
-s1
-  ptr  --------------->  hello
-  len  5
-  cap  5
-
-calculate_length(&s1)
-  the parameter points at s1
-  it does not own the buffer
-  s1 is still the owner after the call
-```
+![s1's header still points at the hello buffer. calculate_length's parameter is a borrow of s1, not a second owner, so the call does not free the buffer.](./diagrams/05-borrow.png)
 
 Creating a reference is called borrowing. The Book's picture for it is Figure 4-6.
 
@@ -153,14 +143,7 @@ fn main() {
 
 Which borrow you want:
 
-```mermaid
-flowchart TB
-  need["a function needs a value"] --> own{"Must the function become the owner?"}
-  own -->|yes| take["the parameter is String"]
-  own -->|no| write{"Will the function write?"}
-  write -->|no| shared["a shared reference, the caller stays owner"]
-  write -->|yes| exclusive["a mutable reference, one writer"]
-```
+![A String parameter takes the owner and will drop it. A shared reference only reads, and push_str through it is E0596. A mutable reference is the one writer: a second &mut is E0499, and an overlapping & is E0502.](./diagrams/05-choice.png)
 
 **False friend.** Two JavaScript names for one object can both write. After a Rust `&mut`, there is no second live name for that value until the mutable borrow ends.
 
@@ -184,12 +167,7 @@ fn main() {
 }
 ```
 
-```text
-let r1 = &s          shared borrow starts
-let r2 = &s          second shared borrow
-use r1 and r2        last use, both borrows end
-let r3 = &mut s      mutable borrow is allowed
-```
+![r1 and r2 are shared borrows. Their last use is the assert. After that, r3 as &mut s is allowed.](./diagrams/05-timeline.png)
 
 [Rust By Example, Freeze](https://doc.rust-lang.org/rust-by-example/scope/borrow/freeze.html) is the same rule on an assignment. A `mut` binding cannot be assigned while a shared borrow is still used. The next block does not compile. `E0506`, "cannot assign to `value` because it is borrowed".
 
@@ -251,6 +229,8 @@ fn main() {
 
 **False friend.** A JavaScript function can return an object it created, and the caller keeps it alive. That part matches `no_dangle`. Returning a reference to a local does not match it. The reference would not keep the `String` alive.
 
+![dangle would return a reference to s after s is dropped and the hello buffer is freed. rustc rejects it with E0106. no_dangle moves the String header out to the caller, and the buffer stays alive.](./diagrams/05-dangle.png)
+
 ---
 
 ## 06 · A slice is a borrow of a range
@@ -283,13 +263,7 @@ This compiles. `word` is `5` after `clear` has emptied `s`. The number is no lon
 
 A string slice ties the range to the buffer. `&s[0..5]` is the first five bytes. The end index is one past the last byte. `&s[6..11]` starts at byte 6 and has length 5.
 
-```text
-bytes:  h e l l o [space] w o r l d
-index:  0         5       6         11
-
-&s[0..5]    starts at 0, length 5, the word hello
-&s[6..11]   starts at 6, length 5, the word world
-```
+![&s[0..5] is a pointer at byte 0 and a length of 5, the word hello. &s[6..11] starts at byte 6, the word world. Both borrow the same buffer. The indexes are bytes.](./diagrams/05-slice.png)
 
 Drop the start when it is 0. Drop the end when it is the length. Drop both for the whole string. `&s[..5]`, `&s[6..]`, and `&s[..]` are those three forms.
 

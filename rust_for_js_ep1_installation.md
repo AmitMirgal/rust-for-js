@@ -19,27 +19,9 @@ In JS you'd manage your Node version with **nvm**, and install packages with **n
 > [!TIP]
 > Think of `rustup` as nvm, and `cargo` as npm + node + npx + jest all rolled into one binary.
 
-In the diagram, a line joins the tool with the same job. The arrow is a real call: `cargo` runs `rustc`. You rarely type `rustc` yourself.
+The same job sits on one row. You type `cargo`. Cargo runs `rustc`. You rarely type `rustc` yourself.
 
-```mermaid
-flowchart LR
-  subgraph jsCol ["JavaScript"]
-    direction TB
-    nvm["nvm"]
-    npm["npm"]
-    nodeCmd["node"]
-  end
-  subgraph rsCol ["Rust"]
-    direction TB
-    rustup["rustup"]
-    cargo["cargo"]
-    rustc["rustc"]
-  end
-  nvm --- rustup
-  npm --- cargo
-  nodeCmd --- cargo
-  cargo --> rustc
-```
+![nvm, npm, and node beside rustup, cargo, and rustc. cargo is the command you type, and it calls rustc.](./diagrams/01-toolchain.png)
 
 ---
 
@@ -133,16 +115,9 @@ cargo run
 # Hello, world!
 ```
 
-`cargo run` is those log lines as a path. JavaScript would hand `index.js` to `node`. Rust compiles a binary, then runs that binary.
+`cargo run` is those log lines as a path. JavaScript would hand `index.js` to `node`, and Node translates that file on every run. `rustc` translates the program once. The CPU then runs the binary. [Go vs Rust: What happens under the hood](https://planetscale.com/blog/go-vs-rust) draws the same line between an interpreter and a compiler.
 
-```mermaid
-flowchart TB
-  source["src/main.rs"] --> cargoRun["cargo run"]
-  manifest["Cargo.toml"] --> cargoRun
-  cargoRun --> compileStep["rustc compiles a binary"]
-  compileStep --> binary["target/debug/my-app"]
-  binary --> hello["Hello, world!"]
-```
+![node translates index.js on every run. rustc writes target/debug/my-app once, and the CPU runs that binary.](./diagrams/01-cargo-run.png)
 
 The first pass does the whole path. The next pass recompiles only what changed.
 
@@ -169,13 +144,7 @@ my-app/
 
 The project folder stays small. Downloaded crates live in one shared cache. Build output is the heavy folder, and it stays inside the project.
 
-```mermaid
-flowchart TB
-  project["my-app"] --> manifest["Cargo.toml and Cargo.lock"]
-  project --> source["src/main.rs"]
-  project --> targetDir["target, the compiled binary"]
-  manifest -.-> cache[".cargo in your home directory, shared by every project"]
-```
+![my-app holds Cargo.toml, Cargo.lock, src/main.rs, and target/debug/my-app. Downloaded crates live in ~/.cargo, shared by every project.](./diagrams/01-files.png)
 
 ### 3. `Cargo.lock` — commit it or not?
 

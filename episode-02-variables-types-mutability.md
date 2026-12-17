@@ -41,14 +41,7 @@ count = count + 1;  // ✅ now fine
 
 Which binding you want:
 
-```mermaid
-flowchart TB
-  start["You want a name for a value"] --> again{"Will you assign to this same binding again?"}
-  again -->|yes| mutable["let mut count = 0"]
-  again -->|no| baked{"Is it a const item, fixed when the program is compiled?"}
-  baked -->|yes| constant["const MAX_SCORE: u32 = 100"]
-  baked -->|no| immutable["let score = 0"]
-```
+![let score is one slot you cannot write. let mut count overwrites that same slot. const MAX_SCORE is the number 100 placed into the binary, not a slot.](./diagrams/02-bindings.png)
 
 Shadowing, in section 03, is another `let` on the same name. The `yes` branch is `let mut`, which keeps one binding and one type. Shadowing makes a new binding, so the type can change.
 
@@ -86,18 +79,7 @@ const MAX_SCORE: u32 = 100;
 
 The protection stops in different places:
 
-```text
-JavaScript
-  const config = { debug: false }
-  config = {}           the name is stuck, this throws
-  config.debug = true   the object inside can still change
-
-Rust
-  const MAX_SCORE: u32 = 100
-  the type is written out
-  there is no mut form of const
-  each use site receives the value 100, placed there at compile time
-```
+![JavaScript const freezes the name and still lets a field change. Rust const MAX_SCORE is the value 100 compiled into each use, with no object behind the name.](./diagrams/02-const.png)
 
 ---
 
@@ -117,11 +99,7 @@ let x = "hello";    // x is now &str — a different type entirely!
 
 Read the `let`s from top to bottom. The name `x` means the latest binding.
 
-```mermaid
-flowchart TB
-  step1["1. let x = 5<br/>binding A, i32"] --> step2["2. let x = x * 2<br/>binding B, i32 10<br/>A is hidden"]
-  step2 --> step3["3. let x = a string slice<br/>binding C<br/>B is hidden"]
-```
+![Three lets on x. Binding A is i32 5, then hidden by binding B, i32 10. Binding C is an &str pointing at hello in the binary. A mut binding cannot change type this way.](./diagrams/02-shadow.png)
 
 `let mut x = 5` and then `x = "hello"` does not compile. One `mut` binding keeps its type.
 
@@ -193,17 +171,7 @@ let v = arr[index as usize];  // ✅
 
 Both fixes are the same kind of step. You name the conversion with `as`.
 
-```mermaid
-flowchart LR
-  subgraph addition ["Addition"]
-    rawAdd["i32 plus f64"] --> rawAddNo["compile error"]
-    castAdd["cast the i32 to f64, then add"] --> castAddYes["an f64"]
-  end
-  subgraph indexing ["Indexing"]
-    rawIndex["index with an i32"] --> rawIndexNo["compile error"]
-    castIndex["cast the index to usize"] --> castIndexYes["the element"]
-  end
-```
+![i32 10 and f64 3.14 have no plus. a as f64 produces 10.0, and 10.0 + 3.14 is 13.14. An i32 cannot index. index as usize selects 30.](./diagrams/02-cast.png)
 
 ---
 

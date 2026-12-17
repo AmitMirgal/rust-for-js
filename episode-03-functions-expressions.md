@@ -69,15 +69,7 @@ fn main() {
 
 The nested JavaScript function follows the local. The Rust `fn` item has no path to it.
 
-```mermaid
-flowchart LR
-  subgraph jsNest ["JavaScript"]
-    jsLocal["local x in main"] --> jsInner["nested function reads x"]
-  end
-  subgraph rsNest ["Rust"]
-    rsLocal["local x in main"] -.->|"E0434"| rsInner["nested fn item"]
-  end
-```
+![A JavaScript function inside main can read main's local. A Rust fn item cannot. That miss is E0434.](./diagrams/03-nested.png)
 
 Closures are a later episode. The Book's chapter is [Closures](https://doc.rust-lang.org/book/ch13-01-closures.html). The matching Rust By Example page is [Closures](https://doc.rust-lang.org/rust-by-example/fn/closures.html).
 
@@ -205,14 +197,7 @@ fn main() {
 
 The caller and the function hold separate integers. Reassigning `n` writes the function's integer.
 
-```text
-main                         inc
-original = 1                 n = 1, a separate value
-                             n = 2
-                             returns 2
-original is still 1
-next = 2
-```
+![main keeps original at 1 and stores the returned 2 in next. inc's n is a separate i32 that goes from 1 to 2.](./diagrams/03-i32-call.png)
 
 What changes when the argument is a `String`, or another type that is not a plain integer, is the next episode. Do not treat this `i32` sample as the rule for every type.
 
@@ -255,14 +240,7 @@ fn main() {
 
 What the assignment expression evaluates to:
 
-```text
-JavaScript
-  x = (y = 6)       x is 6 and y is 6
-
-Rust
-  x = (y = 6)       y is 6 and x is the unit value
-  x = (let y = 6)   does not compile, let is a statement
-```
+![In JavaScript, y = 6 produces 6, so x is 6. In Rust, y = 6 produces the unit value, so x is (). let inside that spot does not compile.](./diagrams/03-assign.png)
 
 **False friend.** A JavaScript block does not yield its last line. You wrap the block in an arrow, or in a function you call immediately, and you write `return`. A Rust block is already an expression. The value is the last line. A semicolon on that line drops the value.
 
@@ -302,12 +280,7 @@ fn main() {
 
 The semicolon decides whether the block has a value.
 
-```mermaid
-flowchart TB
-  block["a block used as a value"] --> tail{"the last line"}
-  tail -->|"base minus discount, no semicolon"| value["the block has type i32, price is 85"]
-  tail -->|"semicolon on that line"| unit["the i32 is discarded, the block has type unit"]
-```
+![Without a semicolon the block's value is i32 85. With a semicolon that 85 is discarded and the block's value is ().](./diagrams/03-block.png)
 
 ---
 
@@ -354,13 +327,7 @@ fn plus_one(x: i32) -> i32 {
 
 Three ways that body can end. Two of them have type `i32`.
 
-```mermaid
-flowchart TB
-  body{"How does plus_one produce its i32?"}
-  body -->|"tail, x + 1, no semicolon"| tail["that expression is the return"]
-  body -->|"return x + 1"| early["leave now, later lines do not run"]
-  body -->|"semicolon after x + 1"| mismatch["the i32 is discarded, the body has type unit, E0308"]
-```
+![A tail of x + 1 returns i32. return x + 1 also returns i32 and skips later lines. A semicolon discards the i32, the body is (), and that is E0308.](./diagrams/03-return.png)
 
 **False friend.** In JavaScript the missing `return` is a silent `undefined`. In Rust the same habit is a compile error when the signature promised a real type.
 
@@ -466,14 +433,7 @@ fn main() {
 
 An `if` used as a value has two checks.
 
-```mermaid
-flowchart TB
-  cond{"Is the condition a bool?"}
-  cond -->|no| badIf["if number does not compile, E0308"]
-  cond -->|yes| arms{"Do both arms have one type?"}
-  arms -->|no| badArms["5 and the text six cannot be the value of one if"]
-  arms -->|yes| valueIf["the if is a value of that type"]
-```
+![if number is E0308 because 3 is an i32, not a bool. if number != 0 is a bool. The arms 5 and "six" cannot share one binding. score_bonus's arms are both i32, so the if is an i32.](./diagrams/03-if.png)
 
 `loop`, `while`, and `for` are the rest of [Control Flow](https://doc.rust-lang.org/book/ch03-05-control-flow.html). They are not this episode. The series index goes to ownership next.
 

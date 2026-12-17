@@ -53,26 +53,15 @@ fn main() {
 }
 ```
 
-Leaving the block does different work for the two hellos above.
+Leaving the block does different work for the two hellos above. A `String` is a header — pointer, length, capacity — plus a buffer. [Go vs Rust: What happens under the hood](https://planetscale.com/blog/go-vs-rust) walks through that same header. The figures in this episode use it.
 
-```text
-{ let s = "hello"; }                 name ends, bytes stay in the binary
-{ let s = String::from("hello"); }   name ends, drop frees the heap buffer
-```
+![A string literal's pointer aims at bytes in the binary, which stay when the name ends. String::from keeps a header beside the binding and five bytes in a buffer that drop frees.](./diagrams/04-scope.png)
 
 **False friend.** Ending a JavaScript block removes a name. It does not free the value as part of leaving the block. Ending the block that owns a Rust `String` does. `drop` runs at that brace.
 
 After a move, the first binding is no longer the owner. The third rule follows the owner. Sections 03 and 07 are that case. The first name going out of scope then has nothing left to free.
 
-`drop` follows the owner. The closing brace frees the buffer when the binding still owns it.
-
-```mermaid
-flowchart TB
-  create["let s = String from hello"] --> owns["s is the only owner"]
-  owns --> leave{"At the closing brace, is s still the owner?"}
-  leave -->|yes| dropNow["drop frees the buffer"]
-  leave -->|"it was moved earlier"| noFree["this binding frees nothing"]
-```
+`drop` follows the owner. The closing brace frees the buffer when the binding still owns it. If the `String` was moved earlier, this binding frees nothing. The owner's brace does.
 
 ---
 
@@ -103,20 +92,7 @@ fn main() {
 
 `push_str` keeps the same owner and writes into the buffer it owns.
 
-```text
-before
-  s  ptr  --------------->  hello
-     len  5
-     cap  5
-
-s.push_str(", world!")
-
-after
-  s  ptr  --------------->  hello, world!
-     len  13
-     cap  at least 13         the old 5-byte buffer was too small,
-                              so this call allocates a larger one
-```
+![Before push_str, s owns a 5-byte buffer. After it, s still owns the value, len is 13, cap is at least 13, and the old buffer was freed for a larger one.](./diagrams/04-push.png)
 
 The name `s` is still the owner. `len` is the bytes in use. `cap` is the size of the allocation.
 
@@ -141,11 +117,7 @@ fn main() {
 
 Both names hold a `5`. The source stays valid.
 
-```text
-x holds 5          y holds 5
-
-two names, each with its own 5
-```
+![x and y are two i32 slots. Each holds 5. There is no buffer.](./diagrams/04-copy-int.png)
 
 **JavaScript.** A number assignment leaves both names usable. Same outcome.
 
@@ -161,23 +133,7 @@ A `String` binding is three fields: a pointer to the buffer, a length, and a cap
 
 Before the assignment, and after it. The bytes stay in one buffer.
 
-```text
-before
-  s1  ptr  --------------->  h e l l o
-      len  5
-      cap  5
-
-let s2 = s1
-copies ptr, len, and cap
-does not copy the bytes
-
-after
-  s1  moved                 a later use of s1 is E0382
-  s2  ptr  --------------->  h e l l o
-      len  5
-      cap  5
-                            one buffer, one drop, when s2 ends
-```
+![Before the assignment, s1's header points at one hello buffer. After let s2 = s1, s1 is moved and s2's header points at that same buffer.](./diagrams/04-move.png)
 
 This compiles. `s1` is used up by the move, and `s2` is the name you keep.
 
@@ -227,22 +183,7 @@ The log is `grace`. After a Rust move there is no `alias` that still shares the 
 
 JavaScript keeps two names for one object. A move keeps one name for the buffer.
 
-```text
-JavaScript
-
-  user  --+
-          +-->  { name: "ada" }
-  alias --+
-
-  both names stay usable
-
-Rust
-
-  s1   moved
-  s2   --------------->  hello
-
-  one live name
-```
+![JavaScript user and alias both reach one object. After a String move, s1 is finished and s2 is the only name on the buffer.](./diagrams/04-alias.png)
 
 **False friend.** People who know "shallow copy" will recognize "copy the pointer, not the bytes." A shallow copy in those languages leaves the source usable. A move does not. Rust will not copy the bytes unless you write the call in the next section.
 
@@ -287,15 +228,7 @@ fn main() {
 
 The first buffer does not wait for the closing brace.
 
-```text
-let mut s = String::from("hello");
-  s  --------------->  hello
-
-s = String::from("ahoy");
-  hello is dropped at this assignment
-
-  s  --------------->  ahoy
-```
+![s points at hello, then the assignment drops that buffer and s points at ahoy.](./diagrams/04-reassign.png)
 
 **False friend.** `let s = "hello"; s = "ahoy"` in JavaScript rebinds the name. The old string becomes collectible later if nothing else holds it. Rust drops the replaced `String` as part of that assignment.
 
@@ -320,14 +253,7 @@ A move copies three fields. `clone` is the call that also copies the bytes, and 
 
 `clone` is the picture with two buffers. A move, in section 03, is the picture with one.
 
-```text
-let s2 = s1.clone();
-
-  s1  --------------->  hello
-  s2  --------------->  hello     a second buffer
-
-two owners, two drops
-```
+![clone gives s1 and s2 their own hello buffers. Two owners, two drops.](./diagrams/04-clone.png)
 
 **False friend.** JavaScript object assignment shares. A separate object is the extra step, such as `structuredClone` when you really want a deep copy. Rust `String` assignment moves. Two live owners are the extra step, and the step is `clone`.
 
@@ -375,14 +301,7 @@ fn main() {
 
 One non-`Copy` field moves the whole tuple.
 
-```text
-(i32, i32) is Copy
-  pair and again both stay valid
-
-(i32, String) is not Copy
-  let pair2 = pair moves the tuple
-  a later use of pair is E0382
-```
+![(i32, i32) copies, so pair and again both stay valid. (i32, String) moves, so pair is E0382 and pair2 owns the buffer.](./diagrams/04-tuple.png)
 
 A string literal is `Copy` too. `"hello"` has type `&str`. Assignment copies the pointer and the length. The bytes stay in the binary. Both names stay valid. This is why episode 02's inferred text and this episode's `String::from` do different things under `let b = a`.
 
@@ -403,16 +322,7 @@ Episode 03's `inc` took an `i32`. The call copied `original`, so the caller's bi
 
 Assignment and a function argument use the same split.
 
-```mermaid
-flowchart TB
-  step["let b = a, or a function argument"] --> kind{"Does the type implement Copy?"}
-  kind -->|yes| copied["source stays valid<br/>integer, bool, float, char<br/>a literal string slice<br/>a tuple of Copy fields"]
-  kind -->|no| moved["source is moved<br/>String, or a tuple that contains one<br/>later use is E0382"]
-  moved --> need{"What does the caller still need?"}
-  need -->|"a second buffer"| cloning["clone"]
-  need -->|"to read it, caller keeps ownership"| borrow["a reference, episode 05"]
-  need -->|nothing| handoff["the move is the handoff"]
-```
+![Copy keeps both names, as with two i32 slots holding 5. A String move ends the source. Keep a second buffer with clone, keep the caller as owner with a borrow, or let the move be the handoff.](./diagrams/04-copy-move.png)
 
 ---
 
@@ -443,22 +353,9 @@ fn main() {
 
 The `String` call moves. The `i32` call copies.
 
-```mermaid
-sequenceDiagram
-  participant main
-  participant takes_ownership
-  main->>takes_ownership: move String hello
-  Note over main: s is moved
-  takes_ownership->>takes_ownership: drop the buffer when the function ends
-```
+![s in main is moved into some_string. That parameter owns the hello buffer and drop frees it when takes_ownership returns.](./diagrams/04-takes.png)
 
-```mermaid
-sequenceDiagram
-  participant main
-  participant makes_copy
-  main->>makes_copy: copy i32 5
-  Note over main: x is still 5
-```
+![x in main stays 5. makes_copy gets its own i32 5.](./diagrams/04-makes-copy.png)
 
 The next block does not compile. `E0382`, "borrow of moved value: `s`". The note says the parameter takes ownership of the value, and suggests changing the parameter type "to borrow instead if owning the value isn't necessary." That change is episode 05. The other help text is `s.clone()`, which keeps a `String` in `main` and still gives the function its own.
 
@@ -545,11 +442,7 @@ fn main() {
 
 Ownership leaves with the tail. The buffer is the same one. The owner name changes.
 
-```mermaid
-flowchart LR
-  s2["s2 in main owns hello"] -->|"move into the call"| fn["takes_and_gives_back"]
-  fn -->|"tail moves it back"| s3["s3 in main owns that buffer"]
-```
+![s2 moves into takes_and_gives_back. The tail moves that same hello buffer back out to s3.](./diagrams/04-gives-back.png)
 
 Appending and handing the same buffer back is that pattern plus `mut` on the parameter.
 
@@ -602,18 +495,7 @@ fn length_owned(s: String) -> usize {
 
 Returning the length without the `String` drops the buffer inside the function. The tuple returns the owner with the length.
 
-```mermaid
-flowchart TB
-  subgraph kept ["calculate_length"]
-    in1["s1 moves in"] --> both["returns the String and the length"]
-    both --> out1["the caller owns the String again"]
-  end
-  subgraph lost ["length_owned"]
-    in2["s1 moves in"] --> onlyLen["returns the length only"]
-    onlyLen --> dropped["the String is dropped inside the function"]
-    dropped --> err["a later use of s1 is E0382"]
-  end
-```
+![calculate_length moves the String back out with the length 5, so the caller owns the buffer again. length_owned returns only 5, drops the String inside the call, and a later use of s1 is E0382.](./diagrams/04-length.png)
 
 **False friend.** JavaScript `"hello".length` is 5, and `"héllo".length` is 5. `String::len` counts bytes. `String::from("hello").len()` is 5. `String::from("héllo").len()` is 6. The Book's listing uses `"hello"`, where the two numbers match.
 

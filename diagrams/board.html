@@ -4,1397 +4,1853 @@
 <meta charset="utf-8" />
 <title>Rust for JS Devs — figures</title>
 <style>
+  /* JetBrains Mono is used under the SIL Open Font License. */
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("./fonts/jetbrains-mono-400.woff") format("woff");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("./fonts/jetbrains-mono-700.woff") format("woff");
+    font-weight: 700;
+    font-style: normal;
+    font-display: block;
+  }
   :root {
-    --bg: #111111;
-    --card: #1a1a1a;
-    --line: #2e2e2e;
-    --text: #f3f3f3;
-    --muted: #9a9a9a;
-    --faint: #6f6f6f;
-    --orange: #F35815;
-    --orange-ink: #2a120b;
-    --blue: #73C7F9;
-    --blue-ink: #06202c;
-    --green: #75DB8C;
-    --green-ink: #06210e;
-    --gold: #F2B600;
-    --gold-ink: #241c00;
-    --red: #FF7082;
-    --red-ink: #2a0c12;
+    --paper: #111111;
+    --ink: #fafafa;
+    --metal: #818181;
+    --muted: #c1c1c1;
+    --well: #2b2b2b;
+    --orange: #f35815;
+    --blue: #0e73cc;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: #000; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding: 28px;
+    color: var(--ink);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-weight: 400;
     -webkit-font-smoothing: antialiased;
   }
   .sheet {
     width: 980px;
-    background: var(--bg);
-    padding: 22px 24px 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 16px 18px 14px;
     position: relative;
   }
-  .top { display: flex; flex-direction: column; gap: 4px; }
-  .kicker {
-    font-size: 11px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--orange);
-    font-weight: 650;
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .cols.three { grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .mast { position: relative; min-height: 64px; padding: 2px 0 8px; }
+  .language {
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    line-height: 1;
   }
-  h2 {
-    margin: 0;
-    font-size: 20px;
-    line-height: 1.25;
-    font-weight: 680;
-    letter-spacing: -0.02em;
-  }
-  .note {
-    margin: 0;
-    color: #cfcfcf;
-    font-size: 14px;
-    line-height: 1.4;
-  }
-  .legend, .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 14px;
-    align-items: center;
-  }
-  .legend span, .quiet {
+  .caption {
+    margin-top: 7px;
+    max-width: 78%;
     color: var(--muted);
-    font-size: 12px;
+    font-size: 15px;
     line-height: 1.35;
   }
-  .swatch {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border-radius: 2px;
-    margin-right: 6px;
-    vertical-align: -1px;
+  .cols.three .caption { max-width: 100%; padding-right: 0; }
+  .cols.three .mast { min-height: 0; }
+  .cols.three .status {
+    position: static;
+    display: block;
+    margin-top: 6px;
+    font-size: 18px;
+    opacity: 0.5;
   }
-  .swatch.stack { background: #3a3a3a; border: 1px solid #888; }
-  .swatch.heap { background: #3a2218; border: 1px solid var(--orange); }
-  .swatch.bin { background: #2a2612; border: 1px solid var(--gold); }
-  .swatch.js { background: #123040; border: 1px solid var(--blue); }
-  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .compare.three { grid-template-columns: 1fr 1fr 1fr; }
-  .pane {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 12px 12px 14px;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .pane.js { border-top: 3px solid var(--blue); }
-  .pane.rs { border-top: 3px solid var(--orange); }
-  .pane.bad { border-top: 3px solid var(--red); }
-  .pane.good { border-top: 3px solid var(--green); }
-  .pane h3 {
-    margin: 0;
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .pane.js h3 { color: var(--blue); }
-  .pane.rs h3 { color: var(--orange); }
-  .pane.bad h3 { color: var(--red); }
-  .pane.good h3 { color: var(--green); }
-  .pane p { margin: 0; font-size: 13.5px; line-height: 1.4; color: #e8e8e8; }
-  code, .mono { font-family: "SF Mono", ui-monospace, Menlo, monospace; }
-  .code {
-    font-family: "SF Mono", ui-monospace, Menlo, monospace;
-    font-size: 12px;
-    line-height: 1.45;
-    background: #0c0c0c;
-    border-radius: 8px;
-    padding: 8px 10px;
-    color: #eee;
-    white-space: pre;
-  }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    border-radius: 999px;
-    padding: 2px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    line-height: 1.4;
+  .status {
+    position: absolute;
+    right: 0;
+    top: -2px;
+    font-size: 30px;
+    font-weight: 400;
+    letter-spacing: -0.6px;
+    opacity: 0.4;
     white-space: nowrap;
   }
-  .chip.own { background: var(--orange); color: var(--orange-ink); }
-  .chip.ok { background: var(--green); color: var(--green-ink); }
-  .chip.info { background: var(--blue); color: var(--blue-ink); }
-  .chip.warn { background: var(--gold); color: var(--gold-ink); }
-  .chip.bad { background: var(--red); color: var(--red-ink); }
-  .chip.mute { background: #2a2a2a; color: #ddd; }
-  .frame, .heapbox, .binbox, .gone {
-    border-radius: 10px;
-    padding: 10px 12px 12px;
+  .cols.three .status { font-size: 22px; }
+  .cut { border-top: 1px solid var(--metal); opacity: 0.45; }
+  .field {
+    background-image: radial-gradient(rgba(129, 129, 129, 0.38) 0.8px, transparent 0.95px);
+    background-size: 12px 12px;
+    background-position: 4px 4px;
+    padding: 14px 12px 12px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    min-width: 0;
+    gap: 12px;
   }
-  .frame { background: #161616; border: 1px solid #3a3a3a; }
-  .heapbox { background: #24160f; border: 1px solid var(--orange); }
-  .binbox { background: #1c190e; border: 1px solid var(--gold); }
-  .gone { background: #1a1012; border: 1px dashed var(--red); }
-  .region {
-    font-size: 10px;
-    letter-spacing: 0.14em;
+  .k {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--muted);
-    font-weight: 700;
   }
-  .heapbox .region { color: #f0a07a; }
-  .binbox .region { color: var(--gold); }
-  .gone .region { color: var(--red); }
-  .slot {
-    background: #202020;
-    border: 1px solid #4a4a4a;
-    border-radius: 8px;
-    padding: 8px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+  .foot {
+    margin: 10px 2px 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
   }
-  .slot.moved { border-style: dashed; border-color: var(--red); background: #241416; }
-  .slot.borrow { border-color: var(--blue); }
-  .slot.write { border-color: var(--orange); }
-  .slot-head, .row {
+  .machine { display: flex; flex-direction: column; }
+  .rack { display: flex; align-items: stretch; }
+  .wide-wrap { flex: 1.35; display: flex; flex-direction: column; min-width: 0; }
+  .comb { display: flex; justify-content: space-between; height: 8px; padding: 0 18px; }
+  .comb i { width: 2px; height: 8px; background: var(--metal); display: block; }
+  .chassis {
+    flex: 1;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    padding: 10px 12px 12px;
+    min-width: 0;
+  }
+  .chassis.slim { flex: 0 0 168px; }
+  .chassis-hd, .case-hd {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    font-size: 16px;
+    font-weight: 700;
   }
-  .slot-head b, .who { font-size: 14px; }
-  .slot-head span, .ty {
-    font-family: "SF Mono", ui-monospace, Menlo, monospace;
-    font-size: 12px;
-    color: #c8c8c8;
-  }
-  .fields {
-    display: grid;
-    grid-template-columns: 36px 1fr;
-    gap: 2px 8px;
-    font-family: "SF Mono", ui-monospace, Menlo, monospace;
-    font-size: 13px;
-  }
-  .fields span { color: var(--muted); }
-  .mem {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .mem > .frame, .mem > .gone, .mem > .slot {
-    flex: 1 1 160px;
-    min-width: 0;
-  }
-  .mem > .heapbox, .mem > .binbox {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .heapbox:has(.bytes), .binbox:has(.bytes) {
-    flex: 0 0 auto;
-    min-width: max-content;
-  }
-  .arrow {
-    width: 74px;
+  .vents { display: flex; gap: 4px; flex: none; }
+  .vents i { width: 2px; height: 14px; background: var(--metal); display: block; }
+  .rule-in { border-top: 1px solid var(--metal); margin: 8px 0 10px; }
+  .pins {
+    width: 22px;
     flex: none;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    color: var(--orange);
-    font-size: 10px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    font-weight: 700;
+    justify-content: center;
+    gap: 11px;
+  }
+  .pins i { display: block; height: 2px; background: var(--metal); }
+  .bars, .passes { display: flex; flex-direction: column; gap: 6px; }
+  .passes { position: relative; }
+  .bar {
     position: relative;
-  }
-  .dot {
-    position: absolute;
-    z-index: 3;
-    width: 8px;
-    height: 8px;
-    margin: -4px 0 0 -4px;
-    border-radius: 50%;
-    background: currentColor;
-    box-shadow: 0 0 10px currentColor;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .flyer {
-    position: absolute;
-    z-index: 6;
-    left: 0;
-    top: 0;
-    width: 10px;
-    height: 10px;
-    margin: 0;
-    padding: 0;
-    border-radius: 50%;
-    background: var(--orange);
-    box-shadow: 0 0 0 5px rgba(243, 88, 21, 0.22), 0 0 16px rgba(243, 88, 21, 0.95);
-    pointer-events: none;
-    opacity: 0;
+    height: 22px;
+    background: var(--well);
+    border: 1px solid var(--metal);
     overflow: hidden;
-    color: transparent;
-    font-size: 0;
   }
-  .arrow i {
-    display: block;
-    height: 2px;
-    width: 100%;
+  .charge {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
     background: var(--orange);
-    position: relative;
+    transform: scaleX(0);
+    transform-origin: left center;
   }
-  .arrow i::after {
+  .hatch, .slit { position: absolute; inset: 0; pointer-events: none; }
+  .hatch {
+    z-index: 2;
+    background: repeating-linear-gradient(-45deg, transparent 0 3px, rgba(129, 129, 129, 0.55) 3px 4.2px);
+  }
+  .slit {
+    z-index: 3;
+    background: repeating-linear-gradient(90deg, transparent 0 10px, var(--paper) 10px 12px);
+  }
+  .bit {
+    position: absolute;
+    left: -7px;
+    top: 4px;
+    z-index: 4;
+    width: 8px;
+    height: 14px;
+    background: var(--orange);
+    border: 1.5px solid var(--ink);
+    opacity: 0;
+  }
+  .gantry {
+    position: relative;
+    height: 72px;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 7%;
+  }
+  .leg {
+    position: relative;
+    z-index: 1;
+    width: 10px;
+    height: 100%;
+    display: block;
+    background: var(--well);
+    border: 1.25px solid var(--metal);
+    border-top: none;
+  }
+  .leg::before {
     content: "";
     position: absolute;
-    right: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    border-style: solid;
-    border-width: 5px 0 5px 7px;
-    border-color: transparent transparent transparent var(--orange);
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid var(--metal);
   }
-  .arrow.blue { color: var(--blue); }
-  .arrow.blue i { background: var(--blue); }
-  .arrow.blue i::after { border-left-color: var(--blue); }
-  .arrow.gold { color: var(--gold); }
-  .arrow.gold i { background: var(--gold); }
-  .arrow.gold i::after { border-left-color: var(--gold); }
-  .arrow.dead { color: var(--red); }
-  .arrow.dead i { background: transparent; border-top: 2px dashed var(--red); height: 0; }
-  .arrow.dead i::after { border-left-color: var(--red); }
+  .shelf {
+    position: absolute;
+    z-index: 2;
+    left: 18%;
+    right: 18%;
+    top: 28px;
+    height: 16px;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+  }
+  .base, .plate {
+    min-height: 40px;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-align: center;
+  }
+  .cap {
+    width: 64px;
+    height: 14px;
+    flex: none;
+    background:
+      repeating-linear-gradient(-45deg, transparent 0 3px, rgba(129, 129, 129, 0.75) 3px 4.2px),
+      var(--well);
+  }
+  .feet { display: flex; justify-content: space-between; padding: 0 10px; }
+  .feet i { width: 30px; height: 6px; background: var(--ink); display: block; }
+  .case, .stage, .gone {
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    padding: 8px 10px;
+    min-width: 0;
+  }
+  .stage {
+    width: 100%;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .engraving {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    border: 1.5px solid var(--ink);
+    background:
+      repeating-linear-gradient(-45deg, transparent 0 3px, rgba(129, 129, 129, 0.7) 3px 4.2px),
+      var(--well);
+  }
+  .stage b, .case b, .well b { font-weight: 700; }
+  .meta {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-align: right;
+  }
+  .stack { display: flex; flex-direction: column; align-items: stretch; gap: 0; width: 100%; }
+.stack > .rail.down { align-self: flex-start; margin-left: 22px; }
+  .bus { display: flex; align-items: center; gap: 8px; width: 100%; }
+  .bus > .case, .bus > .well, .bus > .gone { flex: 1 1 0; }
+  .well {
+    border: 2px solid var(--ink);
+    background-color: var(--well);
+    background-image: repeating-linear-gradient(-45deg, transparent 0 3px, rgba(129, 129, 129, 0.45) 3px 4.2px);
+    padding: 8px 10px;
+    min-width: 0;
+  }
+  .well:has(.bytes) { flex: 0 0 auto; }
+  .region {
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .fields { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+  .fields span { color: var(--muted); }
+  .rail {
+    position: relative;
+    width: 92px;
+    height: 36px;
+    flex: none;
+  }
+  .rail s, .rail i {
+    position: absolute;
+    left: 0;
+    right: 8px;
+    top: 24px;
+    height: 0;
+    border-top: 1.5px dashed var(--metal);
+  }
+  .rail i {
+    border-top: 2px solid var(--ink);
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  .rail .pkt {
+    position: absolute;
+    z-index: 3;
+    top: 24px;
+    left: 0;
+    width: 9px;
+    height: 9px;
+    margin: -5px 0 0 -5px;
+    border: 2px solid var(--paper);
+    border-radius: 50%;
+    background: var(--ink);
+    opacity: 0;
+  }
+  .rail .head {
+    position: absolute;
+    top: 24px;
+    right: 0;
+    margin-top: -4px;
+    border-style: solid;
+    border-width: 4px 0 4px 7px;
+    border-color: transparent transparent transparent var(--ink);
+    opacity: 0;
+  }
+  .rail em {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 2px;
+    color: var(--muted);
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .rail.down { width: 36px; height: 34px; }
+  .rail.down s, .rail.down i {
+    left: 50%;
+    right: auto;
+    top: 0;
+    width: 0;
+    height: 100%;
+    border-top: 0;
+    border-left: 1.5px dashed var(--metal);
+  }
+  .rail.down i {
+    border-left: 2px solid var(--ink);
+    transform: scaleY(0);
+    transform-origin: top center;
+  }
+  .rail.down .pkt { left: 50%; top: 0; }
+  .rail.down .head {
+    top: auto;
+    right: auto;
+    bottom: 0;
+    left: 50%;
+    margin: 0 0 -2px -4px;
+    border-width: 7px 4px 0 4px;
+    border-color: var(--ink) transparent transparent transparent;
+  }
+  .rail.down em {
+    left: 16px;
+    right: auto;
+    width: 72px;
+    text-align: left;
+    top: 2px;
+  }
+  .rail.blue i { border-top-color: var(--blue); }
+  .rail.blue.down i { border-left-color: var(--blue); }
+  .rail.blue .pkt { background: var(--blue); }
+  .rail.blue .head { border-left-color: var(--blue); }
+  .rail.blue.down .head { border-top-color: var(--blue); border-left-color: transparent; }
+  .rail.dead i { border-top-style: dashed; border-top-color: var(--orange); }
+  .rail.dead.down i { border-left-style: dashed; border-left-color: var(--orange); border-top: 0; }
+  .rail.dead .pkt, .rail.dead .head { display: none; }
   .bytes { display: flex; flex-wrap: nowrap; gap: 4px; }
   .cell {
     min-width: 26px;
-    height: 32px;
-    padding: 0 4px;
+    height: 34px;
+    padding: 0 3px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: #3a2218;
-    border: 1px solid #c85a2c;
-    border-radius: 4px;
-    font-family: "SF Mono", ui-monospace, Menlo, monospace;
-    font-size: 13px;
+    border: 1.5px solid var(--ink);
+    background: var(--well);
+    font-size: 14px;
+    font-weight: 700;
     line-height: 1;
   }
   .cell i {
-    font-style: normal;
-    font-size: 9px;
-    color: #e7b8a2;
     margin-top: 2px;
+    color: var(--muted);
+    font-size: 9px;
+    font-style: normal;
+    font-weight: 400;
   }
-  .cell.a { box-shadow: inset 0 0 0 2px var(--orange); }
-  .cell.b { box-shadow: inset 0 0 0 2px var(--blue); }
-  .cell.space { color: #f3f3f3; }
-  .pill {
-    font-family: "SF Mono", ui-monospace, Menlo, monospace;
-    font-size: 13px;
-    background: #3a2218;
-    border: 1px solid #c85a2c;
-    border-radius: 6px;
-    padding: 6px 8px;
-    line-height: 1.35;
-  }
-  .steps { display: flex; flex-direction: column; gap: 12px; }
-  .step-label {
+  .cell.a { background: rgba(243, 88, 21, 0.28); }
+  .cell.b { background: rgba(14, 115, 204, 0.32); }
+  .cell.space { color: var(--ink); }
+  .chip {
+    color: var(--muted);
     font-size: 11px;
-    letter-spacing: 0.12em;
+    font-weight: 700;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--muted);
-    font-weight: 700;
+    white-space: nowrap;
   }
-  .flow {
-    display: flex;
-    align-items: stretch;
-    gap: 8px;
+  .chip.own, .chip.ok { color: var(--ink); }
+  .chip.info { color: var(--blue); }
+  .chip.bad { color: var(--orange); }
+  .case.bad, .case.moved, .slot.moved, .stage.bad {
+    border-style: dashed;
+    border-color: var(--orange);
   }
-  .flow .pane { flex: 1; min-width: 0; }
-  .flow .arrow { width: 72px; }
-  .flow .arrow { align-self: center; }
-  .tools { display: flex; flex-direction: column; gap: 8px; }
-  .tool {
-    background: #141414;
-    border: 1px solid #3a3a3a;
-    border-radius: 8px;
-    padding: 8px 10px;
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    align-items: baseline;
+  .field > .rail.down, .split > .rail.down { align-self: center; }
+  .well.freed, .heapbox.freed, .gone {
+    border-style: dashed;
+    border-color: var(--orange);
   }
-  .tool b { font-family: "SF Mono", ui-monospace, Menlo, monospace; font-size: 14px; }
-  .tool span { color: var(--muted); font-size: 12.5px; text-align: right; }
-  .pair {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    gap: 8px;
-    align-items: center;
+  .well.freed, .heapbox.freed { background-color: #1a120f; }
+  .freed .region, .gone .region { color: var(--orange); }
+  .freed .bytes { opacity: 0.45; }
+  .num { font-size: 22px; font-weight: 700; line-height: 1.1; }
+  .pill { font-size: 14px; font-weight: 700; }
+  .code {
+    margin: 0;
+    font: 12px/1.45 "JetBrains Mono", ui-monospace, monospace;
+    white-space: pre;
+    color: var(--ink);
   }
-  .pair .mid {
-    font-size: 11px;
-    color: var(--muted);
-    letter-spacing: 0.04em;
-    text-align: center;
-    width: 92px;
-  }
-  .num {
-    font-family: "SF Mono", ui-monospace, Menlo, monospace;
-    font-size: 22px;
-    font-weight: 700;
-  }
-  .slot .num { font-size: 18px; }
-  .unit {
-    font-family: "SF Mono", ui-monospace, Menlo, monospace;
-    font-size: 18px;
-    color: var(--gold);
-    font-weight: 700;
-  }
-  .tiny { margin: 0; font-size: 12.5px; color: #ddd; line-height: 1.4; }
-  .stacky { display: flex; flex-direction: column; gap: 8px; }
-  .hidden { opacity: 0.55; }
-  .callout {
-    border-left: 3px solid var(--orange);
-    padding: 2px 0 2px 10px;
-    color: #eee;
-    font-size: 13.5px;
-    line-height: 1.4;
-  }
-  .tree { display: flex; flex-direction: column; gap: 6px; }
-  .file {
-    font-family: "SF Mono", ui-monospace, Menlo, monospace;
-    font-size: 13px;
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 4px 0;
-    border-bottom: 1px solid #2a2a2a;
-  }
-  .file span { color: var(--muted); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; }
-  .beat-wait { visibility: hidden !important; }
-  .heapbox.freed {
-    background: #1a1012 !important;
-    border: 1px dashed var(--red) !important;
-  }
-  .heapbox.freed .region { color: var(--red) !important; }
-  .heapbox.freed .bytes { opacity: 0.45; }
-  .arrow.grow i { transform: scaleX(0.14); transform-origin: left center; }
-  .hot { box-shadow: 0 0 0 1px rgba(243, 88, 21, 0.65); }
+  .note-line { color: var(--muted); font-size: 12px; line-height: 1.4; }
+  .split { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 </style>
 </head>
 <body>
-
 <article class="sheet" id="01-toolchain">
-  <header class="top">
-    <div class="kicker">Episode 01 · tools</div>
-    <h2>cargo is the tool you run. rustc is the compiler it calls.</h2>
-  </header>
-  <div class="compare">
-    <section class="pane js">
-      <h3>JavaScript</h3>
-      <div class="tools">
-        <div class="tool"><b>nvm</b><span>installs a Node version</span></div>
-        <div class="tool"><b>npm</b><span>installs packages into this project</span></div>
-        <div class="tool"><b>node</b><span>runs index.js</span></div>
+  <div class="cols">
+    <section>
+      <header class="mast">
+        <div class="language">JS</div>
+        <div class="caption">nvm, npm, and node</div>
+        <div class="status">3 TOOLS</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="stack">
+          <div class="stage"><i class="engraving"></i><b>nvm</b><span class="meta">installs a Node version</span><span class="vents"><i></i><i></i><i></i><i></i></span></div>
+          <div class="rail down" data-rail="0.12,0.32"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+          <div class="stage"><i class="engraving"></i><b>npm</b><span class="meta">packages for this project</span><span class="vents"><i></i><i></i><i></i><i></i></span></div>
+          <div class="rail down" data-rail="0.32,0.5"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+          <div class="stage"><i class="engraving"></i><b>node</b><span class="meta">runs index.js</span><span class="vents"><i></i><i></i><i></i><i></i></span></div>
+        </div>
+        <div class="plate"><i class="cap"></i><b>NODE_MODULES</b><i class="cap"></i></div>
       </div>
-      <p class="tiny">Three programs. Packages land in <span class="mono">node_modules</span> inside the project.</p>
     </section>
-    <section class="pane rs">
-      <h3>Rust</h3>
-      <div class="tools">
-        <div class="tool"><b>rustup</b><span>installs a Rust version</span></div>
-        <div class="tool"><b>cargo</b><span>new, build, run, test, and packages</span></div>
-        <div class="tool"><b>rustc</b><span>the compiler cargo calls</span></div>
+    <section>
+      <header class="mast">
+        <div class="language">RUST</div>
+        <div class="caption">rustup, cargo, and rustc</div>
+        <div class="status">CARGO</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="stack">
+          <div class="stage"><i class="engraving"></i><b>rustup</b><span class="meta">installs a Rust version</span><span class="vents"><i></i><i></i><i></i><i></i></span></div>
+          <div class="rail down" data-rail="0.18,0.38"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+          <div class="stage"><i class="engraving"></i><b>cargo</b><span class="meta">new, build, run, test</span><span class="vents"><i></i><i></i><i></i><i></i></span></div>
+          <div class="rail down" data-rail="0.38,0.58"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+          <div class="stage"><i class="engraving"></i><b>rustc</b><span class="meta">the compiler cargo calls</span><span class="vents"><i></i><i></i><i></i><i></i></span></div>
+        </div>
+        <div class="plate"><i class="cap"></i><b>CARGO CALLS RUSTC</b><i class="cap"></i></div>
       </div>
-      <p class="tiny">You type <span class="mono">cargo</span>. Cargo runs <span class="mono">rustc</span>. You rarely type <span class="mono">rustc</span> yourself.</p>
     </section>
   </div>
-  <div class="pair">
-    <div class="tool"><b>nvm</b><span>version manager</span></div>
-    <div class="mid">same job</div>
-    <div class="tool"><b>rustup</b><span>version manager</span></div>
+  <div class="field" style="margin-top:12px">
+    <div class="bus">
+      <div class="case"><div class="case-hd"><b>nvm</b><span class="chip">version manager</span></div></div>
+      <div class="rail" data-rail="0.55,0.72"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>same job</em></div>
+      <div class="case"><div class="case-hd"><b>rustup</b><span class="chip">version manager</span></div></div>
+    </div>
+    <div class="bus">
+      <div class="case"><div class="case-hd"><b>npm</b><span class="chip">packages</span></div></div>
+      <div class="rail" data-rail="0.68,0.84"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>same job</em></div>
+      <div class="case"><div class="case-hd"><b>cargo</b><span class="chip">packages and the build</span></div></div>
+    </div>
+    <div class="bus">
+      <div class="case"><div class="case-hd"><b>node</b><span class="chip">runs your file</span></div></div>
+      <div class="rail" data-rail="0.8,0.95"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>same job</em></div>
+      <div class="case"><div class="case-hd"><b>cargo run</b><span class="chip">compile, then run</span></div></div>
+    </div>
   </div>
-  <div class="pair">
-    <div class="tool"><b>npm</b><span>packages</span></div>
-    <div class="mid">same job</div>
-    <div class="tool"><b>cargo</b><span>packages, and the build</span></div>
-  </div>
-  <div class="pair">
-    <div class="tool"><b>node</b><span>runs your file</span></div>
-    <div class="mid">same job</div>
-    <div class="tool"><b>cargo run</b><span>compile, then run</span></div>
-  </div>
+  <p class="foot">You type cargo. Cargo runs rustc. You rarely type rustc yourself. Packages for npm land in node_modules inside the project.</p>
 </article>
 
 <article class="sheet" id="01-cargo-run">
-  <header class="top">
-    <div class="kicker">Episode 01 · compiled once</div>
-    <h2>node translates the file on every run. rustc translates it once.</h2>
-  </header>
-  <div class="flow">
-    <section class="pane js">
-      <h3>node index.js</h3>
-      <p><span class="mono">index.js</span> stays source. Node translates it while the program runs, on every run.</p>
+  <div class="cols">
+    <section>
+      <header class="mast">
+        <div class="language">JS</div>
+        <div class="caption">index.js, on every run</div>
+        <div class="status">EACH RUN</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="machine js-machine">
+          <div class="chassis">
+            <div class="chassis-hd"><b>node</b><span class="vents"><i></i><i></i><i></i><i></i></span></div>
+            <div class="rule-in"></div>
+            <div class="bars">
+              <div class="bar"><i class="charge"></i><i class="hatch"></i><i class="slit"></i></div>
+              <div class="bar"><i class="charge"></i><i class="hatch"></i><i class="slit"></i></div>
+            </div>
+          </div>
+          <div class="gantry"><i class="leg"></i><i class="leg"></i><i class="shelf"></i><i class="leg"></i><i class="leg"></i></div>
+          <div class="base"><i class="cap"></i><b>INTERPRETER</b><i class="cap"></i></div>
+          <div class="feet"><i></i><i></i></div>
+        </div>
+      </div>
     </section>
-    <div class="arrow blue"><span>each run</span><i></i></div>
-    <section class="pane js">
-      <h3>interpreter</h3>
-      <p>The CPU runs Node. Node runs your source.</p>
+    <section>
+      <header class="mast">
+        <div class="language">RUST</div>
+        <div class="caption">src/main.rs + Cargo.toml, once</div>
+        <div class="status">ONCE</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="machine">
+          <div class="rack">
+            <div class="chassis slim">
+              <div class="chassis-hd"><b>cargo</b><span class="vents"><i></i><i></i><i></i><i></i></span></div>
+              <div class="rule-in"></div>
+              <div class="bars">
+                <div class="bar"><i class="charge" data-charge="0.08,0.32"></i><i class="hatch"></i><i class="slit"></i></div>
+              </div>
+            </div>
+            <div class="pins"><i></i><i></i><i></i><i></i></div>
+            <div class="wide-wrap">
+              <div class="comb"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="chassis">
+                <div class="chassis-hd"><b>rustc</b><span class="vents"><i></i><i></i><i></i><i></i></span></div>
+                <div class="rule-in"></div>
+                <div class="passes">
+                  <div class="bar"><i class="charge" data-charge="0.28,0.52"></i><i class="hatch"></i><i class="slit"></i></div>
+                  <div class="bar"><i class="charge" data-charge="0.4,0.64" data-origin="right center"></i><i class="hatch"></i><i class="slit"></i></div>
+                  <div class="bar"><i class="charge" data-charge="0.52,0.76"></i><i class="hatch"></i><i class="slit"></i></div>
+                  <i class="bit" data-bit="0.3,0.78"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="gantry"><i class="leg"></i><i class="leg"></i><i class="shelf"></i><i class="leg"></i><i class="leg"></i></div>
+          <div class="base"><i class="cap"></i><b>NATIVE BINARY</b><i class="cap"></i></div>
+          <div class="feet"><i></i><i></i></div>
+        </div>
+      </div>
     </section>
   </div>
-  <div class="flow">
-    <section class="pane rs">
-      <h3>src/main.rs + Cargo.toml</h3>
-      <p>The source and the manifest. This is what you hand to cargo.</p>
-    </section>
-    <div class="arrow"><span>once</span><i></i></div>
-    <section class="pane rs">
-      <h3>rustc</h3>
-      <p>Checks the program, then writes native instructions.</p>
-    </section>
-    <div class="arrow"><span>binary</span><i></i></div>
-    <section class="pane rs">
-      <h3>target/debug/my-app</h3>
-      <p>The CPU runs this file. The next <span class="mono">cargo run</span> recompiles only what changed.</p>
-      <p class="tiny">Prints <b>Hello, world!</b></p>
-    </section>
-  </div>
+  <p class="foot">Node translates index.js while the program runs. rustc writes target/debug/my-app once. The CPU runs that file. The next cargo run recompiles only what changed. It prints Hello, world!</p>
 </article>
 
 <article class="sheet" id="01-files">
-  <header class="top">
-    <div class="kicker">Episode 01 · where files live</div>
-    <h2>Crates are cached in your home directory. The binary stays in the project.</h2>
-  </header>
-  <div class="compare">
-    <section class="pane rs">
-      <h3>my-app/</h3>
-      <div class="tree">
-        <div class="file">Cargo.toml <span>package name and dependencies</span></div>
-        <div class="file">Cargo.lock <span>exact versions, like package-lock.json</span></div>
-        <div class="file">src/main.rs <span>the program</span></div>
-        <div class="file">target/debug/my-app <span>the compiled binary. Git-ignore target/</span></div>
+  <div class="cols">
+    <section>
+      <header class="mast">
+        <div class="language">MY-APP</div>
+        <div class="caption">the project on disk</div>
+        <div class="status">LOCAL</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="stack">
+          <div class="stage"><i class="engraving"></i><b>Cargo.toml</b><span class="meta">name and dependencies</span></div>
+          <div class="rail down" data-rail="0.12,0.28"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+          <div class="stage"><i class="engraving"></i><b>Cargo.lock</b><span class="meta">exact versions</span></div>
+          <div class="rail down" data-rail="0.28,0.44"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+          <div class="stage"><i class="engraving"></i><b>src/main.rs</b><span class="meta">the program</span></div>
+          <div class="rail down" data-rail="0.44,0.6"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+          <div class="stage"><i class="engraving"></i><b>target/debug/my-app</b><span class="meta">the binary</span></div>
+        </div>
+        <div class="plate"><i class="cap"></i><b>GIT-IGNORE TARGET/</b><i class="cap"></i></div>
       </div>
     </section>
-    <section class="pane">
-      <h3 style="color:#F2B600">~/.cargo/</h3>
-      <p>Downloaded crates live here, once, shared by every project on the machine.</p>
-      <p class="tiny">There is no <span class="mono">node_modules</span> folder inside <span class="mono">my-app</span>.</p>
-      <div class="chips"><span class="chip warn">one shared cache</span></div>
+    <section>
+      <header class="mast">
+        <div class="language">~/.CARGO</div>
+        <div class="caption">one cache for every project</div>
+        <div class="status">SHARED</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="machine">
+          <div class="chassis">
+            <div class="chassis-hd"><b>crate cache</b><span class="vents"><i></i><i></i><i></i><i></i></span></div>
+            <div class="rule-in"></div>
+            <div class="bars">
+              <div class="bar"><i class="charge" data-charge="0.35,0.62"></i><i class="hatch"></i><i class="slit"></i></div>
+              <div class="bar"><i class="charge" data-charge="0.48,0.75" data-origin="right center"></i><i class="hatch"></i><i class="slit"></i></div>
+            </div>
+          </div>
+          <div class="gantry"><i class="leg"></i><i class="leg"></i><i class="shelf"></i><i class="leg"></i><i class="leg"></i></div>
+          <div class="base"><i class="cap"></i><b>NOT NODE_MODULES</b><i class="cap"></i></div>
+          <div class="feet"><i></i><i></i></div>
+        </div>
+      </div>
     </section>
   </div>
-  <p class="note">Cargo.toml names the crates. Cargo downloads them into ~/.cargo, not into the project.</p>
+  <p class="foot">Cargo.toml names the crates. Cargo downloads them into ~/.cargo, once, shared by every project. There is no node_modules folder inside my-app. Cargo.lock is the exact-version file, like package-lock.json.</p>
 </article>
 
 <article class="sheet" id="02-bindings">
-  <header class="top">
-    <div class="kicker">Episode 02 · let, let mut, const</div>
-    <h2>One binding, and whether anything may write that slot.</h2>
-  </header>
-  <div class="compare three">
-    <section class="pane rs">
-      <h3>let score = 0</h3>
-      <div class="frame">
-        <div class="region">One stack slot · i32</div>
-        <div class="slot"><div class="slot-head"><b>score</b><span class="chip mute">no write</span></div><div class="num">0</div></div>
+  <div class="cols three">
+    <section>
+      <header class="mast">
+        <div class="language">LET</div>
+        <div class="caption">let score = 0</div>
+        <div class="status">0</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case">
+          <div class="region">One stack slot · i32</div>
+          <div class="case-hd"><b>score</b><span class="chip">no write</span></div>
+          <div class="num">0</div>
+        </div>
+        <div class="plate"><b>STAYS 0</b></div>
       </div>
-      <p class="tiny">A second assignment to <span class="mono">score</span> does not compile. The slot stays 0.</p>
     </section>
-    <section class="pane rs">
-      <h3>let mut count = 0</h3>
-      <div class="frame">
-        <div class="region">Same slot · still i32</div>
-        <div class="slot"><div class="slot-head"><b>count</b><span class="chip own">mut</span></div><div class="num">0 → 1</div></div>
+    <section>
+      <header class="mast">
+        <div class="language">LET MUT</div>
+        <div class="caption">let mut count = 0</div>
+        <div class="status count">1</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case">
+          <div class="region">Same slot · still i32</div>
+          <div class="case-hd"><b>count</b><span class="chip own">mut</span></div>
+          <div class="num count">1</div>
+        </div>
+        <div class="bar"><i class="charge" data-charge="0.4,0.68"></i><i class="hatch"></i><i class="slit"></i></div>
+        <div class="plate"><b>OVERWRITES</b></div>
       </div>
-      <p class="tiny"><span class="mono">count = 1</span> overwrites this slot. The type does not change.</p>
     </section>
-    <section class="pane">
-      <h3 style="color:#F2B600">const MAX_SCORE</h3>
-      <div class="binbox">
-        <div class="region">In the binary · u32</div>
-        <div class="num">100</div>
+    <section>
+      <header class="mast">
+        <div class="language">CONST</div>
+        <div class="caption">const MAX_SCORE: u32</div>
+        <div class="status">100</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="well">
+          <div class="region">In the binary · u32</div>
+          <div class="num">100</div>
+        </div>
+        <div class="plate"><b>NO MUT FORM</b></div>
       </div>
-      <p class="tiny">Not a slot you reassign. Each use site gets 100, placed there at compile time. There is no <span class="mono">mut</span> form of <span class="mono">const</span>.</p>
     </section>
   </div>
-  <p class="note">Shadowing, later in this episode, is a new <span class="mono">let</span>. It is not the <span class="mono">mut</span> slot above.</p>
+  <p class="foot">A second assignment to score does not compile. count = 1 overwrites that same slot. The type does not change. Each use of MAX_SCORE gets 100, placed there at compile time. Shadowing, later in this episode, is a new let. It is not this mut slot.</p>
 </article>
 
 <article class="sheet" id="02-const">
-  <header class="top">
-    <div class="kicker">Episode 02 · const</div>
-    <h2>JavaScript const freezes the name. Rust const bakes in the value.</h2>
-  </header>
-  <div class="compare">
-    <section class="pane js">
-      <h3>const config = { debug: false }</h3>
-      <div class="mem">
-        <div class="frame">
-          <div class="region">The name</div>
-          <div class="slot"><div class="slot-head"><b>config</b></div><p class="tiny">Name is frozen.</p></div>
+  <div class="cols">
+    <section>
+      <header class="mast">
+        <div class="language">JS</div>
+        <div class="caption">const config = { debug: false }</div>
+        <div class="status">NAME</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="bus">
+          <div class="case">
+            <div class="region">The name</div>
+            <div class="case-hd"><b>config</b></div>
+            <p class="note-line">Name is frozen.</p>
+          </div>
+          <div class="rail blue" data-rail="0.12,0.4"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>points at</em></div>
+          <div class="well">
+            <div class="region">The object</div>
+            <div class="pill">debug: true</div>
+            <div class="bar" style="margin-top:8px"><i class="charge" data-charge="0.38,0.62"></i><i class="hatch"></i><i class="slit"></i></div>
+          </div>
         </div>
-        <div class="arrow blue"><span>points at</span><i></i></div>
-        <div class="heapbox">
-          <div class="region">The object</div>
-          <div class="pill">debug: false → true</div>
-          <p class="tiny">The field can still change. Reassigning the name throws.</p>
-        </div>
+        <div class="plate"><b>FIELD CAN CHANGE</b></div>
       </div>
     </section>
-    <section class="pane rs">
-      <h3>const MAX_SCORE: u32 = 100</h3>
-      <div class="binbox">
-        <div class="region">Compiled into each use</div>
-        <div class="num">100</div>
-        <p class="tiny">The type is written on the const. There is no object behind the name, and nothing to mutate.</p>
+    <section>
+      <header class="mast">
+        <div class="language">RUST</div>
+        <div class="caption">const MAX_SCORE: u32 = 100</div>
+        <div class="status">100</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="well">
+          <div class="region">Compiled into each use</div>
+          <div class="num">100</div>
+          <p class="note-line">The type is written on the const. There is no object behind the name.</p>
+        </div>
+        <div class="bar"><i class="charge" data-charge="0.2,0.55"></i><i class="hatch"></i><i class="slit"></i></div>
+        <div class="plate"><b>NOTHING TO MUTATE</b></div>
       </div>
     </section>
   </div>
+  <p class="foot">Reassigning the JavaScript name throws. The field can still change. Rust const bakes the value in. There is no mut form.</p>
 </article>
 
 <article class="sheet" id="02-shadow">
-  <header class="top">
-    <div class="kicker">Episode 02 · shadowing</div>
-    <h2>Each let x creates a new binding. The name hides the previous one.</h2>
+  <header class="mast">
+    <div class="language">SHADOW</div>
+    <div class="caption">Each let x creates a new binding. The name hides the previous one.</div>
+    <div class="status">LET X</div>
   </header>
-  <div class="steps">
-    <div class="step-label">1 · let x = 5</div>
-    <div class="frame"><div class="slot"><div class="slot-head"><b>x</b><span>binding A · i32</span><span class="chip ok">visible</span></div><div class="num">5</div></div></div>
-    <div class="step-label">2 · let x = x * 2</div>
-    <div class="frame">
-      <div class="slot hidden"><div class="slot-head"><b>x</b><span>binding A · i32</span><span class="chip mute">hidden</span></div><div class="num">5</div></div>
-      <div class="slot"><div class="slot-head"><b>x</b><span>binding B · i32</span><span class="chip ok">visible</span></div><div class="num">10</div></div>
+  <div class="cut"></div>
+  <div class="field">
+    <div class="stack">
+      <div class="stage"><i class="engraving"></i><b>x</b><span class="meta">binding A · i32 · 5 · visible</span></div>
+      <div class="rail down" data-rail="0.12,0.3"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+      <div class="stage"><i class="engraving"></i><b>x</b><span class="meta">A hidden · 5</span></div>
+      <div class="stage"><i class="engraving"></i><b>x</b><span class="meta">binding B · i32 · 10 · visible</span></div>
+      <div class="rail down" data-rail="0.34,0.52"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+      <div class="stage"><i class="engraving"></i><b>x</b><span class="meta">B hidden · i32 10</span></div>
+      <div class="stage"><i class="engraving"></i><b>x</b><span class="meta">binding C · &amp;str · visible</span></div>
     </div>
-    <div class="step-label">3 · let x = "hello"</div>
-    <div class="mem">
-      <div class="frame">
-        <div class="slot hidden"><div class="slot-head"><b>x</b><span>binding B · i32 10</span><span class="chip mute">hidden</span></div></div>
-        <div class="slot"><div class="slot-head"><b>x</b><span>binding C · &amp;str</span><span class="chip ok">visible</span></div>
-          <div class="fields"><span>ptr</span><b>text</b><span>len</span><b>5</b></div>
-        </div>
+    <div class="bus">
+      <div class="case">
+        <div class="region">Binding C · &amp;str</div>
+        <div class="fields"><span>ptr</span><b>text</b><span>len</span><b>5</b></div>
       </div>
-      <div class="arrow gold"><span>in binary</span><i></i></div>
-      <div class="binbox"><div class="region">Program text</div><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div></div>
+      <div class="rail" data-rail="0.55,0.8"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>in binary</em></div>
+      <div class="well">
+        <div class="region">Program text</div>
+        <div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div>
+      </div>
     </div>
+    <div class="plate"><i class="cap"></i><b>A NEW BINDING</b><i class="cap"></i></div>
   </div>
-  <p class="note"><span class="mono">let mut x = 5; x = "hello"</span> does not compile. One <span class="mono">mut</span> binding keeps its type. Shadowing is allowed to change it because it is a new binding.</p>
+  <p class="foot">let mut x = 5; x = "hello" does not compile. One mut binding keeps its type. Shadowing is allowed to change the type because it is a new binding.</p>
 </article>
 
 <article class="sheet" id="02-cast">
-  <header class="top">
-    <div class="kicker">Episode 02 · no implicit cast</div>
-    <h2>i32 and f64 are different slots. as builds the type the operator wants.</h2>
+  <header class="mast">
+    <div class="language">AS</div>
+    <div class="caption">i32 and f64 are different slots. as builds the type the operator wants.</div>
+    <div class="status">13.14</div>
   </header>
-  <div class="compare">
-    <section class="pane bad">
-      <h3>let c = a + b</h3>
-      <div class="frame">
-        <div class="slot"><div class="slot-head"><b>a</b><span>i32 · 32 bits</span></div><div class="num">10</div></div>
-        <div class="slot"><div class="slot-head"><b>b</b><span>f64 · 64 bits</span></div><div class="num">3.14</div></div>
+  <div class="cut"></div>
+  <div class="field">
+    <div class="cols">
+      <div class="split">
+        <div class="k">let c = a + b</div>
+        <div class="case bad"><div class="case-hd"><b>a</b><span class="chip">i32 · 32 bits</span></div><div class="num">10</div></div>
+        <div class="rail dead down" data-rail="0.1,0.35" data-max="0.55"><s></s><i></i><em>no +</em></div>
+        <div class="case bad"><div class="case-hd"><b>b</b><span class="chip">f64 · 64 bits</span></div><div class="num">3.14</div></div>
       </div>
-      <p class="tiny">No <span class="mono">+</span> for these two types. Compile error. JavaScript would add them as one number type.</p>
-    </section>
-    <section class="pane good">
-      <h3>a as f64 + b</h3>
-      <div class="frame">
-        <div class="slot"><div class="slot-head"><b>a as f64</b><span>a new f64</span></div><div class="num">10.0</div></div>
-        <div class="slot"><div class="slot-head"><b>b</b><span>f64</span></div><div class="num">3.14</div></div>
-        <div class="slot"><div class="slot-head"><b>c</b><span>f64</span><span class="chip ok">13.14</span></div></div>
+      <div class="split">
+        <div class="k">a as f64 + b</div>
+        <div class="case"><div class="case-hd"><b>a as f64</b><span class="chip">a new f64</span></div><div class="num">10.0</div></div>
+        <div class="rail down" data-rail="0.28,0.48"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+        <div class="case"><div class="case-hd"><b>b</b><span class="chip">f64</span></div><div class="num">3.14</div></div>
+        <div class="rail down" data-rail="0.48,0.68"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+        <div class="case"><div class="case-hd"><b>c</b><span class="chip ok">f64</span></div><div class="num">13.14</div></div>
       </div>
-    </section>
+    </div>
+    <div class="cols">
+      <div class="split">
+        <div class="k">arr[index] with index: i32</div>
+        <div class="case bad"><div class="case-hd"><b>index</b><span class="chip bad">i32</span></div><div class="num">2</div></div>
+        <p class="note-line">An index is usize. An i32 is rejected at compile time.</p>
+      </div>
+      <div class="split">
+        <div class="k">arr[index as usize]</div>
+        <div class="bytes">
+          <span class="cell">10<i>0</i></span>
+          <span class="cell">20<i>1</i></span>
+          <span class="cell a">30<i>2</i></span>
+        </div>
+      </div>
+    </div>
+    <div class="plate"><i class="cap"></i><b>AN INDEX IS USIZE</b><i class="cap"></i></div>
   </div>
-  <div class="compare">
-    <section class="pane bad">
-      <h3>arr[index] with index: i32</h3>
-      <div class="frame">
-        <div class="slot"><div class="slot-head"><b>index</b><span>i32</span></div><div class="num">2</div></div>
-      </div>
-      <p class="tiny">An index is <span class="mono">usize</span>. An <span class="mono">i32</span> is rejected at compile time.</p>
-    </section>
-    <section class="pane good">
-      <h3>arr[index as usize]</h3>
-      <div class="bytes">
-        <span class="cell">10<i>0</i></span>
-        <span class="cell">20<i>1</i></span>
-        <span class="cell a">30<i>2</i></span>
-      </div>
-      <p class="tiny"><span class="mono">as usize</span> makes the index type. The element is 30.</p>
-    </section>
-  </div>
+  <p class="foot">No + for i32 and f64. JavaScript would add them as one number type. as usize makes the index type. The element is 30.</p>
 </article>
 
 <article class="sheet" id="03-nested">
-  <header class="top">
-    <div class="kicker">Episode 03 · nested functions</div>
-    <h2>A JavaScript inner function sees the local. A Rust fn item does not.</h2>
-  </header>
-  <div class="compare">
-    <section class="pane js">
-      <h3>JavaScript</h3>
-      <div class="mem">
-        <div class="frame">
-          <div class="region">main</div>
-          <div class="slot"><div class="slot-head"><b>x</b><span>local</span></div><div class="num">1</div></div>
-        </div>
-        <div class="arrow blue"><span>sees x</span><i></i></div>
-        <div class="frame">
-          <div class="region">function inside main</div>
-          <p class="tiny">The inner function reads <span class="mono">x</span>.</p>
+  <div class="cols">
+    <section>
+      <header class="mast">
+        <div class="language">JS</div>
+        <div class="caption">an inner function reads the local</div>
+        <div class="status">SEES</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="bus">
+          <div class="case">
+            <div class="region">main</div>
+            <div class="case-hd"><b>x</b><span class="chip">local</span></div>
+            <div class="num">1</div>
+          </div>
+          <div class="rail blue" data-rail="0.15,0.55"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>sees x</em></div>
+          <div class="case">
+            <div class="region">function inside main</div>
+            <p class="note-line">The inner function reads x.</p>
+          </div>
         </div>
       </div>
     </section>
-    <section class="pane bad">
-      <h3>Rust · E0434</h3>
-      <div class="mem">
-        <div class="frame">
-          <div class="region">main's frame</div>
-          <div class="slot"><div class="slot-head"><b>x</b><span>local</span></div><div class="num">1</div></div>
-        </div>
-        <div class="arrow dead"><span>no</span><i></i></div>
-        <div class="frame">
-          <div class="region">fn item</div>
-          <p class="tiny">A nested <span class="mono">fn</span> cannot see <span class="mono">main</span>'s locals. Closures are a later episode.</p>
+    <section>
+      <header class="mast">
+        <div class="language">RUST</div>
+        <div class="caption">a fn item cannot see main</div>
+        <div class="status">E0434</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="bus">
+          <div class="case">
+            <div class="region">main's frame</div>
+            <div class="case-hd"><b>x</b><span class="chip">local</span></div>
+            <div class="num">1</div>
+          </div>
+          <div class="rail dead" data-rail="0.2,0.5" data-max="0.5"><s></s><i></i><em>no</em></div>
+          <div class="case bad">
+            <div class="region">fn item</div>
+            <p class="note-line">A nested fn cannot see main's locals.</p>
+          </div>
         </div>
       </div>
     </section>
   </div>
+  <p class="foot">Closures, which can capture, are a later episode. This miss is E0434.</p>
 </article>
 
 <article class="sheet" id="03-i32-call">
-  <header class="top">
-    <div class="kicker">Episode 03 · i32 argument</div>
-    <h2>inc gets its own integer. original stays 1.</h2>
-  </header>
-  <div class="compare">
-    <section class="pane rs">
-      <h3>main</h3>
-      <div class="frame">
-        <div class="region">Caller frame</div>
-        <div class="slot"><div class="slot-head"><b>original</b><span>i32</span></div><div class="num">1</div><p class="tiny">Still 1 after the call.</p></div>
-        <div class="slot"><div class="slot-head"><b>next</b><span>i32</span></div><div class="num">2</div><p class="tiny">The returned number.</p></div>
+  <div class="cols">
+    <section>
+      <header class="mast">
+        <div class="language">MAIN</div>
+        <div class="caption">caller frame</div>
+        <div class="status">1</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case">
+          <div class="case-hd"><b>original</b><span class="chip">i32</span></div>
+          <div class="num">1</div>
+          <p class="note-line">Still 1 after the call.</p>
+        </div>
+        <div class="rail down" data-rail="0.2,0.45"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+        <div class="case">
+          <div class="case-hd"><b>next</b><span class="chip">i32</span></div>
+          <div class="num">2</div>
+          <p class="note-line">The returned number.</p>
+        </div>
       </div>
     </section>
-    <section class="pane rs">
-      <h3>inc</h3>
-      <div class="frame">
-        <div class="region">Callee frame · separate slot</div>
-        <div class="slot"><div class="slot-head"><b>n</b><span>i32 · mut</span></div><div class="num">1 → 2</div><p class="tiny"><span class="mono">n += 1</span> writes this slot only, then the function returns 2.</p></div>
+    <section>
+      <header class="mast">
+        <div class="language">INC</div>
+        <div class="caption">callee frame · separate slot</div>
+        <div class="status n">2</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case">
+          <div class="case-hd"><b>n</b><span class="chip own">i32 · mut</span></div>
+          <div class="num n">2</div>
+          <div class="bar" style="margin-top:8px"><i class="charge" data-charge="0.4,0.68"></i><i class="hatch"></i><i class="slit"></i></div>
+        </div>
+        <div class="plate"><b>ITS OWN INTEGER</b></div>
       </div>
     </section>
   </div>
-  <p class="note">This picture is for an <span class="mono">i32</span>. A <span class="mono">String</span> argument follows the ownership rules in episode 04, not this copy.</p>
+  <p class="foot">n += 1 writes this slot only, then the function returns 2. This picture is for an i32. A String argument follows the ownership rules in episode 04, not this copy.</p>
 </article>
 
 <article class="sheet" id="03-assign">
-  <header class="top">
-    <div class="kicker">Episode 03 · assignment</div>
-    <h2>In JavaScript, y = 6 produces 6. In Rust, it produces ().</h2>
-  </header>
-  <div class="compare">
-    <section class="pane js">
-      <h3>const x = (y = 6)</h3>
-      <div class="frame">
-        <div class="slot"><div class="slot-head"><b>y</b></div><div class="num">6</div></div>
-        <div class="slot"><div class="slot-head"><b>x</b><span>the assignment's result</span></div><div class="num">6</div></div>
+  <div class="cols">
+    <section>
+      <header class="mast">
+        <div class="language">JS</div>
+        <div class="caption">const x = (y = 6)</div>
+        <div class="status">6</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case"><div class="case-hd"><b>y</b></div><div class="num">6</div></div>
+        <div class="rail down" data-rail="0.15,0.45"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+        <div class="case"><div class="case-hd"><b>x</b><span class="chip">the assignment's result</span></div><div class="num">6</div></div>
+        <div class="plate"><b>PRODUCES 6</b></div>
       </div>
     </section>
-    <section class="pane rs">
-      <h3>let x: () = y = 6</h3>
-      <div class="frame">
-        <div class="slot"><div class="slot-head"><b>y</b><span>i32</span></div><div class="num">6</div></div>
-        <div class="slot"><div class="slot-head"><b>x</b><span>unit</span></div><div class="unit">()</div></div>
+    <section>
+      <header class="mast">
+        <div class="language">RUST</div>
+        <div class="caption">let x: () = y = 6</div>
+        <div class="status">()</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case"><div class="case-hd"><b>y</b><span class="chip">i32</span></div><div class="num">6</div></div>
+        <div class="rail down" data-rail="0.2,0.5"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+        <div class="case"><div class="case-hd"><b>x</b><span class="chip">unit</span></div><div class="num">()</div></div>
+        <div class="plate"><b>PRODUCES ()</b></div>
       </div>
-      <p class="tiny"><span class="mono">let x = (let y = 6)</span> does not compile. <span class="mono">let</span> is a statement, not an expression.</p>
     </section>
   </div>
+  <p class="foot">let x = (let y = 6) does not compile. let is a statement, not an expression.</p>
 </article>
 
 <article class="sheet" id="03-block">
-  <header class="top">
-    <div class="kicker">Episode 03 · block value</div>
-    <h2>The last line without a semicolon is the block's value.</h2>
-  </header>
-  <div class="compare">
-    <section class="pane good">
-      <h3>price is 85</h3>
-      <div class="code">{<br>&nbsp;&nbsp;let base = 100;<br>&nbsp;&nbsp;let discount = 15;<br>&nbsp;&nbsp;base - discount<br>}</div>
-      <div class="frame"><div class="slot"><div class="slot-head"><b>block</b><span>i32</span><span class="chip ok">85</span></div></div></div>
+  <div class="cols">
+    <section>
+      <header class="mast">
+        <div class="language">VALUE</div>
+        <div class="caption">no semicolon on the last line</div>
+        <div class="status">85</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case"><pre class="code">{
+  let base = 100;
+  let discount = 15;
+  base - discount
+}</pre></div>
+        <div class="rail down" data-rail="0.2,0.55"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+        <div class="case"><div class="case-hd"><b>block</b><span class="chip ok">i32</span></div><div class="num">85</div></div>
+        <div class="plate"><b>THE BLOCK IS I32</b></div>
+      </div>
     </section>
-    <section class="pane bad">
-      <h3>semicolon discards it</h3>
-      <div class="code">{<br>&nbsp;&nbsp;let base = 100;<br>&nbsp;&nbsp;let discount = 15;<br>&nbsp;&nbsp;base - discount;<br>}</div>
-      <div class="frame"><div class="slot"><div class="slot-head"><b>block</b><span>unit</span></div><div class="unit">()</div><p class="tiny">The i32 85 was computed, then thrown away.</p></div></div>
+    <section>
+      <header class="mast">
+        <div class="language">UNIT</div>
+        <div class="caption">semicolon discards the i32</div>
+        <div class="status">()</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case"><pre class="code">{
+  let base = 100;
+  let discount = 15;
+  base - discount;
+}</pre></div>
+        <div class="rail dead down" data-rail="0.25,0.55" data-max="0.62"><s></s><i></i><em>drop</em></div>
+        <div class="case bad"><div class="case-hd"><b>block</b><span class="chip">unit</span></div><div class="num">()</div></div>
+        <div class="plate"><b>85 THROWN AWAY</b></div>
+      </div>
     </section>
   </div>
+  <p class="foot">The last line without a semicolon is the block's value. With a semicolon that 85 is discarded and the block's value is ().</p>
 </article>
 
 <article class="sheet" id="03-return">
-  <header class="top">
-    <div class="kicker">Episode 03 · plus_one</div>
-    <h2>Two endings return an i32. A semicolon returns ().</h2>
-  </header>
-  <div class="compare three">
-    <section class="pane good">
-      <h3>tail</h3>
-      <div class="code">fn plus_one(x: i32) -&gt; i32 {<br>&nbsp;&nbsp;x + 1<br>}</div>
-      <p>The expression is the return. <span class="mono">plus_one(5)</span> is 6.</p>
+  <div class="cols three">
+    <section>
+      <header class="mast">
+        <div class="language">TAIL</div>
+        <div class="caption">the expression is the return</div>
+        <div class="status">6</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case"><pre class="code">fn plus_one(x: i32) -&gt; i32 {
+  x + 1
+}</pre></div>
+        <div class="rail down" data-rail="0.15,0.45"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+        <div class="plate"><b>I32</b></div>
+      </div>
     </section>
-    <section class="pane good">
-      <h3>return</h3>
-      <div class="code">return x + 1;</div>
-      <p>Leaves now. Lines after <span class="mono">return</span> do not run. The value is still an i32.</p>
+    <section>
+      <header class="mast">
+        <div class="language">RETURN</div>
+        <div class="caption">leaves now. later lines do not run</div>
+        <div class="status">I32</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case"><pre class="code">return x + 1;</pre></div>
+        <div class="rail down" data-rail="0.3,0.6"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+        <div class="plate"><b>STILL I32</b></div>
+      </div>
     </section>
-    <section class="pane bad">
-      <h3>semicolon · E0308</h3>
-      <div class="code">fn plus_one(x: i32) -&gt; i32 {<br>&nbsp;&nbsp;x + 1;<br>}</div>
-      <p>The i32 is discarded. The body has type <span class="mono">()</span>. The signature asked for <span class="mono">i32</span>.</p>
+    <section>
+      <header class="mast">
+        <div class="language">E0308</div>
+        <div class="caption">semicolon discards the i32</div>
+        <div class="status">()</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case bad"><pre class="code">fn plus_one(x: i32) -&gt; i32 {
+  x + 1;
+}</pre></div>
+        <div class="rail dead down" data-rail="0.35,0.6" data-max="0.55"><s></s><i></i><em>no</em></div>
+        <div class="plate"><b>BODY IS ()</b></div>
+      </div>
     </section>
   </div>
+  <p class="foot">plus_one(5) is 6. The signature asked for i32. A semicolon makes the body (), and that is E0308.</p>
 </article>
 
 <article class="sheet" id="03-if">
-  <header class="top">
-    <div class="kicker">Episode 03 · if</div>
-    <h2>The condition is a bool. Both arms are one type.</h2>
+  <header class="mast">
+    <div class="language">IF</div>
+    <div class="caption">The condition is a bool. Both arms are one type.</div>
+    <div class="status">BOOL</div>
   </header>
-  <div class="compare">
-    <section class="pane bad">
-      <h3>if number · E0308</h3>
-      <div class="frame"><div class="slot"><div class="slot-head"><b>number</b><span>i32</span></div><div class="num">3</div></div></div>
-      <p class="tiny">Expected <span class="mono">bool</span>, found an integer. JavaScript would treat 3 as truthy.</p>
-    </section>
-    <section class="pane good">
-      <h3>if number != 0</h3>
-      <div class="frame"><div class="slot"><div class="slot-head"><b>condition</b><span>bool</span><span class="chip ok">true</span></div></div></div>
-      <p class="tiny">The comparison is the bool. The branch can run.</p>
-    </section>
-  </div>
-  <div class="compare">
-    <section class="pane bad">
-      <h3>if condition { 5 } else { "six" }</h3>
-      <div class="frame">
-        <div class="slot"><div class="slot-head"><b>then</b><span>i32</span></div><div class="num">5</div></div>
-        <div class="slot"><div class="slot-head"><b>else</b><span>&amp;str</span></div><div class="pill">six</div></div>
+  <div class="cut"></div>
+  <div class="field">
+    <div class="cols">
+      <div class="split">
+        <div class="k">if number · E0308</div>
+        <div class="case bad"><div class="case-hd"><b>number</b><span class="chip bad">i32</span></div><div class="num">3</div></div>
+        <p class="note-line">Expected bool, found an integer. JavaScript would treat 3 as truthy.</p>
       </div>
-      <p class="tiny">One binding cannot hold both types.</p>
-    </section>
-    <section class="pane good">
-      <h3>score_bonus</h3>
-      <div class="frame">
-        <div class="slot"><div class="slot-head"><b>streak &gt; 2</b><span>bool</span></div></div>
-        <div class="slot"><div class="slot-head"><b>both arms</b><span>i32</span></div><div class="num">10 or 0</div></div>
+      <div class="split">
+        <div class="k">if number != 0</div>
+        <div class="case"><div class="case-hd"><b>condition</b><span class="chip ok">bool</span></div><div class="num">true</div></div>
+        <div class="rail down" data-rail="0.15,0.4"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>bool</em></div>
+        <p class="note-line">The comparison is the bool. The branch can run.</p>
       </div>
-      <p class="tiny">The <span class="mono">if</span> itself is an i32. <span class="mono">score_bonus(3)</span> is 10.</p>
-    </section>
+    </div>
+    <div class="cols">
+      <div class="split">
+        <div class="k">arms that do not match</div>
+        <div class="bus">
+          <div class="case bad"><div class="case-hd"><b>then</b><span class="chip">i32</span></div><div class="num">5</div></div>
+          <div class="rail dead" data-rail="0.35,0.55" data-max="0.45"><s></s><i></i><em>no</em></div>
+          <div class="case bad"><div class="case-hd"><b>else</b><span class="chip">&amp;str</span></div><div class="pill">six</div></div>
+        </div>
+      </div>
+      <div class="split">
+        <div class="k">score_bonus</div>
+        <div class="case"><div class="case-hd"><b>streak &gt; 2</b><span class="chip">bool</span></div></div>
+        <div class="rail down" data-rail="0.5,0.72"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+        <div class="case"><div class="case-hd"><b>both arms</b><span class="chip ok">i32</span></div><div class="num">10</div></div>
+      </div>
+    </div>
+    <div class="plate"><i class="cap"></i><b>SCORE_BONUS(3) IS 10</b><i class="cap"></i></div>
   </div>
+  <p class="foot">if condition { 5 } else { "six" } cannot share one binding. score_bonus's arms are both i32, so the if is an i32.</p>
 </article>
 
 <article class="sheet" id="04-scope">
-  <header class="top">
-    <div class="kicker">Episode 04 · scope</div>
-    <h2>Ending the name of a String also frees its buffer.</h2>
-  </header>
-  <div class="legend">
-    <span><i class="swatch stack"></i>With the binding</span>
-    <span><i class="swatch heap"></i>Buffer that drop frees</span>
-    <span><i class="swatch bin"></i>Bytes stored in the binary</span>
-  </div>
-  <div class="compare">
-    <section class="pane">
-      <h3 style="color:#F2B600">let s = "hello"</h3>
-      <div class="mem">
-        <div class="frame">
-          <div class="region">The binding · &amp;str</div>
-          <div class="slot">
+  <div class="cols">
+    <section>
+      <header class="mast">
+        <div class="language">&amp;STR</div>
+        <div class="caption">let s = "hello"</div>
+        <div class="status">STAYS</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="bus">
+          <div class="case">
+            <div class="region">The binding · &amp;str</div>
             <div class="fields"><span>ptr</span><b>text</b><span>len</span><b>5</b></div>
           </div>
-        </div>
-        <div class="arrow gold"><span>ptr</span><i></i></div>
-        <div class="binbox">
-          <div class="region">Binary</div>
-          <div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div>
-        </div>
-      </div>
-      <p class="tiny">The closing brace ends the name. The bytes stay in the binary. Nothing is freed.</p>
-    </section>
-    <section class="pane rs">
-      <h3>let s = String::from("hello")</h3>
-      <div class="mem">
-        <div class="frame">
-          <div class="region">Header · the owner</div>
-          <div class="slot">
-            <div class="slot-head"><b>s</b><span class="chip own">owner</span></div>
-            <div class="fields"><span>ptr</span><b>buf</b><span>len</span><b>5</b><span>cap</span><b>5</b></div>
+          <div class="rail" data-rail="0.1,0.4"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>ptr</em></div>
+          <div class="well">
+            <div class="region">Binary</div>
+            <div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div>
           </div>
         </div>
-        <div class="arrow"><span>ptr</span><i></i></div>
-        <div class="heapbox">
-          <div class="region">Heap buffer</div>
-          <div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div>
-        </div>
+        <div class="plate"><b>NOTHING IS FREED</b></div>
       </div>
-      <p class="tiny">The brace ends the owner, so <span class="mono">drop</span> runs and frees this buffer.</p>
+    </section>
+    <section>
+      <header class="mast">
+        <div class="language">STRING</div>
+        <div class="caption">let s = String::from("hello")</div>
+        <div class="status">DROP</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="bus">
+          <div class="case">
+            <div class="region">Header · the owner</div>
+            <div class="case-hd"><b>s</b><span class="chip own">owner</span></div>
+            <div class="fields"><span>ptr</span><b>buf</b><span>len</span><b>5</b><span>cap</span><b>5</b></div>
+          </div>
+          <div class="rail" data-rail="0.18,0.5"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>ptr</em></div>
+          <div class="well heapbox string-heap">
+            <div class="region">Heap buffer</div>
+            <div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div>
+          </div>
+        </div>
+        <div class="plate"><b>DROP FREES THE BUFFER</b></div>
+      </div>
     </section>
   </div>
-  <p class="note">If <span class="mono">s</span> was moved earlier, this binding is not the owner anymore. The brace then frees nothing. The owner's brace does.</p>
+  <p class="foot">The closing brace ends the name. The &amp;str bytes stay in the binary. The String's owner ends, so drop runs. If s was moved earlier, this brace frees nothing. The owner's brace does.</p>
 </article>
 
 <article class="sheet" id="04-push">
-  <header class="top">
-    <div class="kicker">Episode 04 · push_str</div>
-    <h2>Same owner. A larger buffer. The 5-byte one is freed.</h2>
+  <header class="mast">
+    <div class="language">PUSH_STR</div>
+    <div class="caption">Same owner. A larger buffer. The 5-byte one is freed.</div>
+    <div class="status len">13</div>
   </header>
-  <div class="step-label">Before · String::from("hello")</div>
-  <div class="mem">
-    <div class="frame">
-      <div class="region">Stack · s is the owner</div>
-      <div class="slot"><div class="slot-head"><b>s</b><span class="chip own">owner</span></div><div class="fields"><span>ptr</span><b>A</b><span>len</span><b>5</b><span>cap</span><b>5</b></div></div>
+  <div class="cut"></div>
+  <div class="field">
+    <div class="k">Before · String::from("hello")</div>
+    <div class="bus">
+      <div class="case">
+        <div class="region">Stack · s is the owner</div>
+        <div class="case-hd"><b>s</b><span class="chip own">owner</span></div>
+        <div class="fields"><span>ptr</span><b>A</b><span>len</span><b>5</b><span>cap</span><b>5</b></div>
+      </div>
+      <div class="rail" data-rail="0.08,0.28"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>ptr</em></div>
+      <div class="well">
+        <div class="region">Buffer A · 5 bytes</div>
+        <div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div>
+      </div>
     </div>
-    <div class="arrow"><span>ptr</span><i></i></div>
-    <div class="heapbox"><div class="region">Buffer A · 5 bytes</div><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div></div>
+    <div class="k">After · s.push_str(", world!")</div>
+    <div class="bus after">
+      <div class="case">
+        <div class="region">Stack · same name</div>
+        <div class="case-hd"><b>s</b><span class="chip own">still owner</span></div>
+        <div class="fields"><span>ptr</span><b>B</b><span>len</span><b class="len">13</b><span>cap</span><b>≥ 13</b></div>
+      </div>
+      <div class="rail" data-rail="0.32,0.58"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>ptr</em></div>
+      <div class="well">
+        <div class="region">Buffer B · new allocation</div>
+        <div class="bytes">
+          <span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span><span class="cell">,</span><span class="cell space">␣</span><span class="cell">w</span><span class="cell">o</span><span class="cell">r</span><span class="cell">l</span><span class="cell">d</span><span class="cell">!</span>
+        </div>
+      </div>
+    </div>
+    <div class="plate"><i class="cap"></i><b>CAP AT LEAST 13</b><i class="cap"></i></div>
   </div>
-  <div class="step-label">After · s.push_str(", world!")</div>
-  <div class="mem">
-    <div class="frame">
-      <div class="region">Stack · same name</div>
-      <div class="slot"><div class="slot-head"><b>s</b><span class="chip own">still owner</span></div><div class="fields"><span>ptr</span><b>B</b><span>len</span><b>13</b><span>cap</span><b>≥ 13</b></div></div>
-    </div>
-    <div class="arrow"><span>ptr</span><i></i></div>
-    <div class="heapbox">
-      <div class="region">Buffer B · new allocation</div>
-      <div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span><span class="cell">,</span><span class="cell"> </span><span class="cell">w</span><span class="cell">o</span><span class="cell">r</span><span class="cell">l</span><span class="cell">d</span><span class="cell">!</span></div>
-    </div>
-  </div>
-  <p class="note">Buffer A was too small, so this call allocates B and frees A. <span class="mono">len</span> is 13. <span class="mono">cap</span> is at least 13. JavaScript <span class="mono">label + ", world!"</span> would have left <span class="mono">label</span> pointing at the old text.</p>
+  <p class="foot">Buffer A was too small, so this call allocates B and frees A. len is 13. cap is at least 13. JavaScript label + ", world!" would have left label pointing at the old text.</p>
 </article>
 
 <article class="sheet" id="04-copy-int">
-  <header class="top">
-    <div class="kicker">Episode 04 · i32 assignment</div>
-    <h2>let y = x copies the bits. Both names stay valid.</h2>
+  <header class="mast">
+    <div class="language">COPY</div>
+    <div class="caption">let y = x copies the bits. Both names stay valid.</div>
+    <div class="status">I32</div>
   </header>
-  <div class="frame">
-    <div class="region">Stack · no buffer</div>
-    <div class="compare">
-      <div class="slot"><div class="slot-head"><b>x</b><span>i32</span><span class="chip ok">still valid</span></div><div class="num">5</div></div>
-      <div class="slot"><div class="slot-head"><b>y</b><span>i32</span><span class="chip ok">its own 5</span></div><div class="num">5</div></div>
+  <div class="cut"></div>
+  <div class="field">
+    <div class="bus">
+      <div class="case">
+        <div class="region">Stack · no buffer</div>
+        <div class="case-hd"><b>x</b><span class="chip ok">still valid</span></div>
+        <div class="num">5</div>
+      </div>
+      <div class="rail" data-rail="0.2,0.62"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>copy</em></div>
+      <div class="case">
+        <div class="case-hd"><b>y</b><span class="chip ok">its own 5</span></div>
+        <div class="num">5</div>
+      </div>
     </div>
+    <div class="plate"><i class="cap"></i><b>NO BUFFER</b><i class="cap"></i></div>
   </div>
-  <p class="note">The whole value is those bits. There is no buffer a second owner would free. This is why the integer assignment still feels like JavaScript.</p>
+  <p class="foot">The whole value is those bits. There is no buffer a second owner would free. This is why the integer assignment still feels like JavaScript.</p>
 </article>
 
 <article class="sheet" id="04-move">
-  <header class="top">
-    <div class="kicker">Episode 04 · move</div>
-    <h2>let s2 = s1 copies the header. The bytes stay in one buffer.</h2>
+  <header class="mast">
+    <div class="language">MOVE</div>
+    <div class="caption">let s2 = s1 copies the header. The bytes stay in one buffer.</div>
+    <div class="status">E0382</div>
   </header>
-  <div class="step-label">Before</div>
-  <div class="mem">
-    <div class="frame">
-      <div class="region">Stack</div>
-      <div class="slot"><div class="slot-head"><b>s1</b><span class="chip own">owner</span></div><div class="fields"><span>ptr</span><b>buf</b><span>len</span><b>5</b><span>cap</span><b>5</b></div></div>
-    </div>
-    <div class="arrow"><span>ptr</span><i></i></div>
-    <div class="heapbox"><div class="region">Heap · one buffer</div><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div></div>
-  </div>
-  <div class="step-label">After · the three fields were copied, the bytes were not</div>
-  <div class="stacky">
-    <div class="slot moved"><div class="slot-head"><b>s1</b><span class="chip bad">moved</span></div><p class="tiny">Not an owner. A later use is E0382.</p></div>
-    <div class="mem">
-      <div class="frame">
+  <div class="cut"></div>
+  <div class="field">
+    <div class="k">Before</div>
+    <div class="bus">
+      <div class="case">
         <div class="region">Stack</div>
-        <div class="slot"><div class="slot-head"><b>s2</b><span class="chip own">owner</span></div><div class="fields"><span>ptr</span><b>buf</b><span>len</span><b>5</b><span>cap</span><b>5</b></div></div>
+        <div class="case-hd"><b>s1</b><span class="chip own">owner</span></div>
+        <div class="fields"><span>ptr</span><b>buf</b><span>len</span><b>5</b><span>cap</span><b>5</b></div>
       </div>
-      <div class="arrow"><span>ptr</span><i></i></div>
-      <div class="heapbox"><div class="region">Same buffer</div><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div><p class="tiny">One drop, when s2 ends.</p></div>
+      <div class="rail" data-rail="0.08,0.28"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>ptr</em></div>
+      <div class="well">
+        <div class="region">Heap · one buffer</div>
+        <div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div>
+      </div>
     </div>
+    <div class="k">After · the three fields were copied, the bytes were not</div>
+    <div class="case moved"><div class="case-hd"><b>s1</b><span class="chip bad">moved</span></div><p class="note-line">Not an owner. A later use is E0382.</p></div>
+    <div class="bus">
+      <div class="case">
+        <div class="region">Stack</div>
+        <div class="case-hd"><b>s2</b><span class="chip own">owner</span></div>
+        <div class="fields"><span>ptr</span><b>buf</b><span>len</span><b>5</b><span>cap</span><b>5</b></div>
+      </div>
+      <div class="rail" data-rail="0.4,0.72"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>ptr</em></div>
+      <div class="well">
+        <div class="region">Same buffer</div>
+        <div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div>
+        <p class="note-line">One drop, when s2 ends.</p>
+      </div>
+    </div>
+    <div class="plate"><i class="cap"></i><b>ONE DROP</b><i class="cap"></i></div>
   </div>
-  <p class="note">Two live headers would free this buffer twice. Rust ends s1 at the assignment so only s2 drops it.</p>
+  <p class="foot">Two live headers would free this buffer twice. Rust ends s1 at the assignment so only s2 drops it.</p>
 </article>
 
 <article class="sheet" id="04-alias">
-  <header class="top">
-    <div class="kicker">Episode 04 · two names</div>
-    <h2>JavaScript keeps both names. A moved String keeps one.</h2>
-  </header>
-  <div class="compare">
-    <section class="pane js">
-      <h3>user and alias</h3>
-      <div class="stacky">
-        <div class="slot"><div class="slot-head"><b>user</b><span class="chip info">usable</span></div></div>
-        <div class="slot"><div class="slot-head"><b>alias</b><span class="chip info">usable</span></div></div>
-        <div class="heapbox"><div class="region">One object</div><div class="pill">{ name: "ada" }</div></div>
+  <div class="cols">
+    <section>
+      <header class="mast">
+        <div class="language">JS</div>
+        <div class="caption">user and alias</div>
+        <div class="status">BOTH</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case"><div class="case-hd"><b>user</b><span class="chip info">usable</span></div></div>
+        <div class="rail blue down" data-rail="0.15,0.4"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+        <div class="case"><div class="case-hd"><b>alias</b><span class="chip info">usable</span></div></div>
+        <div class="rail blue down" data-rail="0.4,0.65"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+        <div class="well">
+          <div class="region">One object</div>
+          <div class="pill">{ name: "ada" }</div>
+        </div>
+        <div class="plate"><b>BOTH NAMES LIVE</b></div>
       </div>
-      <p class="tiny">Both names still reach the object.</p>
     </section>
-    <section class="pane rs">
-      <h3>after let s2 = s1</h3>
-      <div class="slot moved"><div class="slot-head"><b>s1</b><span class="chip bad">moved</span></div></div>
-      <div class="mem">
-        <div class="slot"><div class="slot-head"><b>s2</b><span class="chip own">only live name</span></div></div>
-        <div class="arrow"><span>ptr</span><i></i></div>
-        <div class="heapbox"><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div></div>
+    <section>
+      <header class="mast">
+        <div class="language">RUST</div>
+        <div class="caption">after let s2 = s1</div>
+        <div class="status">ONE</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case moved"><div class="case-hd"><b>s1</b><span class="chip bad">moved</span></div></div>
+        <div class="bus">
+          <div class="case"><div class="case-hd"><b>s2</b><span class="chip own">only live name</span></div></div>
+          <div class="rail" data-rail="0.35,0.7"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>ptr</em></div>
+          <div class="well"><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div></div>
+        </div>
+        <div class="plate"><b>ONE LIVE NAME</b></div>
       </div>
     </section>
   </div>
+  <p class="foot">JavaScript keeps both names on one object. A moved String keeps one.</p>
 </article>
 
 <article class="sheet" id="04-reassign">
-  <header class="top">
-    <div class="kicker">Episode 04 · reassignment</div>
-    <h2>s = String::from("ahoy") drops hello as part of the assignment.</h2>
-  </header>
-  <div class="compare">
-    <section class="pane rs">
-      <h3>Before</h3>
-      <div class="mem">
-        <div class="slot"><div class="slot-head"><b>s</b><span class="chip own">owner</span></div><div class="fields"><span>len</span><b>5</b></div></div>
-        <div class="arrow"><span></span><i></i></div>
-        <div class="heapbox"><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div></div>
+  <div class="cols">
+    <section>
+      <header class="mast">
+        <div class="language">BEFORE</div>
+        <div class="caption">s owns hello</div>
+        <div class="status">5</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="bus">
+          <div class="case">
+            <div class="case-hd"><b>s</b><span class="chip own">owner</span></div>
+            <div class="fields"><span>len</span><b>5</b></div>
+          </div>
+          <div class="rail" data-rail="0.1,0.35"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>ptr</em></div>
+          <div class="well"><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div></div>
+        </div>
       </div>
     </section>
-    <section class="pane rs">
-      <h3>After the assignment</h3>
-      <div class="mem">
-        <div class="slot"><div class="slot-head"><b>s</b><span class="chip own">owner</span></div><div class="fields"><span>len</span><b>4</b></div></div>
-        <div class="arrow"><span></span><i></i></div>
-        <div class="heapbox"><div class="bytes"><span class="cell">a</span><span class="cell">h</span><span class="cell">o</span><span class="cell">y</span></div></div>
+    <section>
+      <header class="mast">
+        <div class="language">AFTER</div>
+        <div class="caption">s = String::from("ahoy")</div>
+        <div class="status">4</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="bus">
+          <div class="case">
+            <div class="case-hd"><b>s</b><span class="chip own">owner</span></div>
+            <div class="fields"><span>len</span><b>4</b></div>
+          </div>
+          <div class="rail" data-rail="0.45,0.75"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>drop</em></div>
+          <div class="well"><div class="bytes"><span class="cell">a</span><span class="cell">h</span><span class="cell">o</span><span class="cell">y</span></div></div>
+        </div>
+        <div class="plate"><b>HELLO WAS DROPPED</b></div>
       </div>
-      <p class="tiny">The hello buffer was dropped at this assignment. <span class="mono">mut</span> allowed the second write to the name.</p>
     </section>
   </div>
+  <p class="foot">The hello buffer was dropped at this assignment. mut allowed the second write to the name. The before picture stays the hello s used to own.</p>
 </article>
 
 <article class="sheet" id="04-clone">
-  <header class="top">
-    <div class="kicker">Episode 04 · clone</div>
-    <h2>clone copies the bytes. Two owners, two buffers, two drops.</h2>
+  <header class="mast">
+    <div class="language">CLONE</div>
+    <div class="caption">clone copies the bytes. Two owners, two buffers, two drops.</div>
+    <div class="status">TWO</div>
   </header>
-  <div class="stacky">
-    <div class="mem">
-      <div class="frame"><div class="slot"><div class="slot-head"><b>s1</b><span class="chip own">owner</span></div><div class="fields"><span>ptr</span><b>A</b><span>len</span><b>5</b><span>cap</span><b>5</b></div></div></div>
-      <div class="arrow"><span>ptr</span><i></i></div>
-      <div class="heapbox"><div class="region">Buffer A</div><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div></div>
+  <div class="cut"></div>
+  <div class="field">
+    <div class="bus">
+      <div class="case">
+        <div class="case-hd"><b>s1</b><span class="chip own">owner</span></div>
+        <div class="fields"><span>ptr</span><b>A</b><span>len</span><b>5</b><span>cap</span><b>5</b></div>
+      </div>
+      <div class="rail" data-rail="0.12,0.4"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>ptr</em></div>
+      <div class="well">
+        <div class="region">Buffer A</div>
+        <div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div>
+      </div>
     </div>
-    <div class="mem">
-      <div class="frame"><div class="slot"><div class="slot-head"><b>s2</b><span class="chip own">owner</span></div><div class="fields"><span>ptr</span><b>B</b><span>len</span><b>5</b><span>cap</span><b>5</b></div></div></div>
-      <div class="arrow"><span>ptr</span><i></i></div>
-      <div class="heapbox"><div class="region">Buffer B · the copy</div><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div></div>
+    <div class="bus">
+      <div class="case">
+        <div class="case-hd"><b>s2</b><span class="chip own">owner</span></div>
+        <div class="fields"><span>ptr</span><b>B</b><span>len</span><b>5</b><span>cap</span><b>5</b></div>
+      </div>
+      <div class="rail" data-rail="0.45,0.75"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>clone</em></div>
+      <div class="well">
+        <div class="region">Buffer B · the copy</div>
+        <div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div>
+      </div>
     </div>
+    <div class="plate"><i class="cap"></i><b>TWO DROPS</b><i class="cap"></i></div>
   </div>
-  <p class="note"><span class="mono">let s2 = s1.clone()</span>. Both names stay valid. Each <span class="mono">drop</span> frees its own buffer.</p>
+  <p class="foot">let s2 = s1.clone(). Both names stay valid. Each drop frees its own buffer.</p>
 </article>
 
 <article class="sheet" id="04-copy-move">
-  <header class="top">
-    <div class="kicker">Episode 04 · Copy or move</div>
-    <h2>Copy duplicates the bits. A move copies a header and ends the source.</h2>
-  </header>
-  <div class="compare">
-    <section class="pane good">
-      <h3>Copy · source stays</h3>
-      <p class="tiny">i32, bool, f64, char, <span class="mono">&amp;str</span>, and a tuple whose fields are all Copy.</p>
-      <div class="frame">
-        <div class="slot"><div class="slot-head"><b>x</b><span class="chip ok">valid</span></div><div class="num">5</div></div>
-        <div class="slot"><div class="slot-head"><b>y</b><span class="chip ok">valid</span></div><div class="num">5</div></div>
+  <div class="cols">
+    <section>
+      <header class="mast">
+        <div class="language">COPY</div>
+        <div class="caption">source stays</div>
+        <div class="status">BOTH</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <p class="note-line">i32, bool, f64, char, &amp;str, and a tuple whose fields are all Copy.</p>
+        <div class="bus">
+          <div class="case"><div class="case-hd"><b>x</b><span class="chip ok">valid</span></div><div class="num">5</div></div>
+          <div class="rail" data-rail="0.15,0.45"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>copy</em></div>
+          <div class="case"><div class="case-hd"><b>y</b><span class="chip ok">valid</span></div><div class="num">5</div></div>
+        </div>
       </div>
     </section>
-    <section class="pane rs">
-      <h3>Not Copy · source is moved</h3>
-      <p class="tiny"><span class="mono">String</span>, or a tuple that contains one. A later use of the source is E0382.</p>
-      <div class="slot moved"><div class="slot-head"><b>s1</b><span class="chip bad">moved</span></div></div>
-      <div class="slot"><div class="slot-head"><b>s2</b><span class="chip own">owns the buffer</span></div></div>
+    <section>
+      <header class="mast">
+        <div class="language">MOVE</div>
+        <div class="caption">source is finished</div>
+        <div class="status">E0382</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <p class="note-line">String, or a tuple that contains one.</p>
+        <div class="case moved"><div class="case-hd"><b>s1</b><span class="chip bad">moved</span></div></div>
+        <div class="rail down" data-rail="0.4,0.65"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+        <div class="case"><div class="case-hd"><b>s2</b><span class="chip own">owns the buffer</span></div></div>
+      </div>
     </section>
   </div>
-  <div class="compare three">
-    <section class="pane rs"><h3>Still need a second buffer</h3><p><span class="mono">clone</span> copies the bytes. Two owners.</p></section>
-    <section class="pane"><h3 style="color:#73C7F9">Still need to read it</h3><p>Borrow it. The caller stays owner. Episode 05.</p></section>
-    <section class="pane"><h3 style="color:#9a9a9a">Caller is finished</h3><p>The move is the handoff. Do not clone.</p></section>
+  <div class="cols three" style="margin-top:12px">
+    <div class="case"><div class="case-hd"><b>clone</b></div><p class="note-line">A second buffer. Two owners.</p></div>
+    <div class="case"><div class="case-hd"><b>borrow</b><span class="chip info">episode 05</span></div><p class="note-line">The caller stays owner.</p></div>
+    <div class="case"><div class="case-hd"><b>move</b></div><p class="note-line">The handoff. Do not clone.</p></div>
   </div>
+  <p class="foot">Copy duplicates the bits. A move copies a header and ends the source. A later use of that source is E0382.</p>
 </article>
 
 <article class="sheet" id="04-tuple">
-  <header class="top">
-    <div class="kicker">Episode 04 · tuples</div>
-    <h2>(i32, i32) is Copy. (i32, String) moves.</h2>
-  </header>
-  <div class="compare">
-    <section class="pane good">
-      <h3>let again = pair</h3>
-      <div class="frame">
-        <div class="slot"><div class="slot-head"><b>pair</b><span>(i32, i32)</span><span class="chip ok">valid</span></div><div class="num">1, 2</div></div>
-        <div class="slot"><div class="slot-head"><b>again</b><span>(i32, i32)</span><span class="chip ok">valid</span></div><div class="num">1, 2</div></div>
+  <div class="cols">
+    <section>
+      <header class="mast">
+        <div class="language">COPY</div>
+        <div class="caption">let again = pair</div>
+        <div class="status">(I32, I32)</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case"><div class="case-hd"><b>pair</b><span class="chip ok">valid</span></div><div class="num">1, 2</div></div>
+        <div class="rail down" data-rail="0.15,0.45"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>copy</em></div>
+        <div class="case"><div class="case-hd"><b>again</b><span class="chip ok">valid</span></div><div class="num">1, 2</div></div>
+        <div class="plate"><b>BOTH STAY VALID</b></div>
       </div>
     </section>
-    <section class="pane rs">
-      <h3>let pair2 = pair</h3>
-      <div class="slot moved"><div class="slot-head"><b>pair</b><span>(i32, String)</span><span class="chip bad">moved · E0382</span></div></div>
-      <div class="mem">
-        <div class="slot"><div class="slot-head"><b>pair2</b><span class="chip own">owner</span></div><div class="fields"><span>0</span><b>i32</b><span>1</span><b>String</b></div></div>
-        <div class="arrow"><span>ptr</span><i></i></div>
-        <div class="heapbox"><div class="region">The String's buffer</div><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div></div>
+    <section>
+      <header class="mast">
+        <div class="language">MOVE</div>
+        <div class="caption">let pair2 = pair</div>
+        <div class="status">E0382</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case moved"><div class="case-hd"><b>pair</b><span class="chip bad">moved · E0382</span></div><p class="note-line">(i32, String)</p></div>
+        <div class="bus">
+          <div class="case">
+            <div class="case-hd"><b>pair2</b><span class="chip own">owner</span></div>
+            <div class="fields"><span>0</span><b>i32</b><span>1</span><b>String</b></div>
+          </div>
+          <div class="rail" data-rail="0.4,0.72"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>ptr</em></div>
+          <div class="well">
+            <div class="region">The String's buffer</div>
+            <div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div>
+          </div>
+        </div>
       </div>
     </section>
   </div>
+  <p class="foot">(i32, i32) copies, so pair and again both stay valid. (i32, String) moves, so pair is E0382 and pair2 owns the hello buffer.</p>
 </article>
 
 <article class="sheet" id="04-takes">
-  <header class="top">
-    <div class="kicker">Episode 04 · takes_ownership</div>
-    <h2>The String moves into the function. drop runs when that function ends.</h2>
+  <header class="mast">
+    <div class="language">TAKES</div>
+    <div class="caption">The String moves into the function. drop runs when that function ends.</div>
+    <div class="status">DROP</div>
   </header>
-  <div class="stacky">
-    <div class="slot moved"><div class="slot-head"><b>s in main</b><span class="chip bad">moved</span></div><p class="tiny">After the call. println of s here is E0382.</p></div>
-    <div class="mem">
-      <div class="frame">
-        <div class="region">takes_ownership · callee frame</div>
-        <div class="slot"><div class="slot-head"><b>some_string</b><span class="chip own">owner</span></div><div class="fields"><span>len</span><b>5</b></div></div>
+  <div class="cut"></div>
+  <div class="field">
+    <div class="case moved"><div class="case-hd"><b>s in main</b><span class="chip bad">moved</span></div><p class="note-line">After the call. println of s here is E0382.</p></div>
+    <div class="bus">
+      <div class="case">
+        <div class="region callee">takes_ownership · callee frame</div>
+        <div class="case-hd"><b class="who">some_string</b><span class="chip own">owner</span></div>
+        <div class="fields"><span>len</span><b>5</b></div>
       </div>
-      <div class="arrow"><span>ptr</span><i></i></div>
-      <div class="heapbox"><div class="region">Freed when this frame ends</div><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div></div>
+      <div class="rail" data-rail="0.28,0.55"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>ptr</em></div>
+      <div class="well heapbox string-heap freed">
+        <div class="region heap-region">Freed when this frame ends</div>
+        <div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div>
+      </div>
     </div>
+    <div class="plate"><i class="cap"></i><b>DROP RUNS WITH THE OWNER</b><i class="cap"></i></div>
   </div>
-  <p class="note">The parameter type <span class="mono">String</span> is what takes the owner. Printing the text does not give it back.</p>
+  <p class="foot">The parameter type String is what takes the owner. Printing the text does not give it back.</p>
 </article>
 
 <article class="sheet" id="04-makes-copy">
-  <header class="top">
-    <div class="kicker">Episode 04 · makes_copy</div>
-    <h2>The i32 is copied into the call. x in main is still 5.</h2>
-  </header>
-  <div class="compare">
-    <section class="pane good">
-      <h3>main</h3>
-      <div class="slot"><div class="slot-head"><b>x</b><span>i32</span><span class="chip ok">still 5</span></div><div class="num">5</div></div>
+  <div class="cols">
+    <section>
+      <header class="mast">
+        <div class="language">MAIN</div>
+        <div class="caption">x stays here</div>
+        <div class="status">5</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case"><div class="case-hd"><b>x</b><span class="chip ok">still 5</span></div><div class="num">5</div></div>
+        <div class="plate"><b>UNTOUCHED</b></div>
+      </div>
     </section>
-    <section class="pane good">
-      <h3>makes_copy</h3>
-      <div class="slot"><div class="slot-head"><b>some_integer</b><span>i32 · its own bits</span></div><div class="num">5</div><p class="tiny">Printed, then this frame ends. main's 5 is untouched.</p></div>
+    <section>
+      <header class="mast">
+        <div class="language">MAKES_COPY</div>
+        <div class="caption">its own bits</div>
+        <div class="status">5</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="bus">
+          <div class="case"><div class="case-hd"><b>some_integer</b><span class="chip">i32</span></div><div class="num">5</div></div>
+          <div class="rail" data-rail="0.2,0.6"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>copy</em></div>
+          <div class="well"><div class="region">Printed, then this frame ends</div><div class="num">5</div></div>
+        </div>
+      </div>
     </section>
   </div>
+  <p class="foot">The i32 is copied into the call. x in main is still 5.</p>
 </article>
 
 <article class="sheet" id="04-gives-back">
-  <header class="top">
-    <div class="kicker">Episode 04 · return</div>
-    <h2>The tail moves the same buffer back. The owner name changes.</h2>
+  <header class="mast">
+    <div class="language">RETURN</div>
+    <div class="caption">The tail moves the same buffer back. The owner name changes.</div>
+    <div class="status">S3</div>
   </header>
-  <div class="steps">
-    <div class="step-label">1 · s2 moves into takes_and_gives_back</div>
-    <div class="flow">
-      <div class="slot moved" style="flex:1"><div class="slot-head"><b>s2</b><span class="chip bad">moved</span></div></div>
-      <div class="arrow"><span>move</span><i></i></div>
-      <div class="frame" style="flex:1.4"><div class="region">Function</div><div class="slot"><div class="slot-head"><b>a_string</b><span class="chip own">holds it</span></div></div></div>
-    </div>
-    <div class="step-label">2 · the tail moves it to s3</div>
-    <div class="mem">
-      <div class="frame">
-        <div class="region">main, after the call</div>
-        <div class="slot"><div class="slot-head"><b>s3</b><span class="chip own">owner</span></div><div class="fields"><span>len</span><b>5</b></div></div>
+  <div class="cut"></div>
+  <div class="field">
+    <div class="k">1 · s2 moves into takes_and_gives_back</div>
+    <div class="bus">
+      <div class="case moved"><div class="case-hd"><b>s2</b><span class="chip bad">moved</span></div></div>
+      <div class="rail" data-rail="0.1,0.36"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>move</em></div>
+      <div class="case">
+        <div class="region">Function</div>
+        <div class="case-hd"><b>a_string</b><span class="chip own">holds it</span></div>
       </div>
-      <div class="arrow"><span>same buf</span><i></i></div>
-      <div class="heapbox"><div class="region">Still the hello buffer</div><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div></div>
     </div>
+    <div class="k">2 · the tail moves it to s3</div>
+    <div class="bus">
+      <div class="case">
+        <div class="region">main, after the call</div>
+        <div class="case-hd"><b>s3</b><span class="chip own">owner</span></div>
+        <div class="fields"><span>len</span><b>5</b></div>
+      </div>
+      <div class="rail" data-rail="0.45,0.75"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>same buf</em></div>
+      <div class="well">
+        <div class="region">Still the hello buffer</div>
+        <div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div>
+      </div>
+    </div>
+    <div class="plate"><i class="cap"></i><b>SAME BUFFER</b><i class="cap"></i></div>
   </div>
-  <p class="note">A semicolon on that tail drops the value instead. The signature <span class="mono">-&gt; String</span> then fails with E0308, expected String, found <span class="mono">()</span>. <span class="mono">gives_ownership</span> is the same move, from a String created inside the function out to the caller.</p>
+  <p class="foot">A semicolon on that tail drops the value instead. The signature -&gt; String then fails with E0308, expected String, found (). gives_ownership is the same move, from a String created inside the function out to the caller.</p>
 </article>
 
 <article class="sheet" id="04-length">
-  <header class="top">
-    <div class="kicker">Episode 04 · length</div>
-    <h2>Return the String with the length, or the buffer is dropped inside the call.</h2>
-  </header>
-  <div class="compare">
-    <section class="pane good">
-      <h3>calculate_length</h3>
-      <div class="slot moved"><div class="slot-head"><b>s1</b><span class="chip bad">moved in</span></div></div>
-      <div class="mem">
-        <div class="frame">
-          <div class="region">Back in main</div>
-          <div class="slot"><div class="slot-head"><b>s2</b><span class="chip own">owner</span></div></div>
-          <div class="slot"><div class="slot-head"><b>len</b><span>usize · Copy</span></div><div class="num">5</div></div>
+  <div class="cols">
+    <section>
+      <header class="mast">
+        <div class="language">BACK</div>
+        <div class="caption">calculate_length</div>
+        <div class="status">5</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case moved"><div class="case-hd"><b>s1</b><span class="chip bad">moved in</span></div></div>
+        <div class="bus">
+          <div class="case">
+            <div class="region">Back in main</div>
+            <div class="case-hd"><b>s2</b><span class="chip own">owner</span></div>
+            <div class="case-hd"><b>len</b><span class="chip">usize · Copy</span></div>
+            <div class="num">5</div>
+          </div>
+          <div class="rail" data-rail="0.2,0.55"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>ptr</em></div>
+          <div class="well"><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div></div>
         </div>
-        <div class="arrow"><span>ptr</span><i></i></div>
-        <div class="heapbox"><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div></div>
+        <div class="plate"><b>(STRING, USIZE)</b></div>
       </div>
-      <p class="tiny">The tuple is <span class="mono">(String, usize)</span>. The String moves back. The number is copied.</p>
     </section>
-    <section class="pane bad">
-      <h3>length_owned</h3>
-      <div class="slot moved"><div class="slot-head"><b>s1</b><span class="chip bad">moved in · E0382</span></div></div>
-      <div class="gone">
-        <div class="region">Inside the function</div>
-        <p class="tiny">It returns only the usize 5. The String is dropped with the parameter. The hello buffer is freed before main can use s1.</p>
+    <section>
+      <header class="mast">
+        <div class="language">DROPPED</div>
+        <div class="caption">length_owned</div>
+        <div class="status">E0382</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="case moved"><div class="case-hd"><b>s1</b><span class="chip bad">moved in · E0382</span></div></div>
+        <div class="gone">
+          <div class="region">Inside the function</div>
+          <p class="note-line">It returns only the usize 5. The String is dropped with the parameter. The hello buffer is freed before main can use s1.</p>
+        </div>
       </div>
     </section>
   </div>
+  <p class="foot">Return the String with the length, or the buffer is dropped inside the call. The number is copied either way.</p>
 </article>
 
 <article class="sheet" id="05-borrow">
-  <header class="top">
-    <div class="kicker">Episode 05 · shared borrow</div>
-    <h2>calculate_length points at s1. It does not become the owner.</h2>
+  <header class="mast">
+    <div class="language">BORROW</div>
+    <div class="caption">calculate_length points at s1. It does not become the owner.</div>
+    <div class="status">&amp;</div>
   </header>
-  <div class="stacky">
-    <div class="mem">
-      <div class="frame">
+  <div class="cut"></div>
+  <div class="field">
+    <div class="bus">
+      <div class="case">
         <div class="region">main · s1 stays the owner</div>
-        <div class="slot">
-          <div class="slot-head"><b>s1</b><span class="chip own">owner</span></div>
-          <div class="fields"><span>ptr</span><b>buf</b><span>len</span><b>5</b><span>cap</span><b>5</b></div>
-        </div>
+        <div class="case-hd"><b>s1</b><span class="chip own">owner</span></div>
+        <div class="fields"><span>ptr</span><b>buf</b><span>len</span><b>5</b><span>cap</span><b>5</b></div>
       </div>
-      <div class="arrow"><span>ptr</span><i></i></div>
-      <div class="heapbox"><div class="region">Heap · not freed by the call</div><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div></div>
+      <div class="rail" data-rail="0.08,0.32"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>ptr</em></div>
+      <div class="well">
+        <div class="region">Heap · not freed by the call</div>
+        <div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div>
+      </div>
     </div>
-    <div class="mem">
-      <div class="frame">
+    <div class="bus">
+      <div class="case">
         <div class="region">calculate_length</div>
-        <div class="slot borrow">
-          <div class="slot-head"><b>s</b><span>&amp;String</span><span class="chip info">borrow</span></div>
-          <p class="tiny">Points at s1. No second header. No second drop.</p>
-        </div>
+        <div class="case-hd"><b>s</b><span class="chip info">&amp;String · borrow</span></div>
+        <p class="note-line">Points at s1. No second header. No second drop.</p>
       </div>
-      <div class="arrow blue"><span>at s1</span><i></i></div>
-      <div class="frame"><div class="region">Not a buffer</div><p class="tiny">The function reads <span class="mono">len</span>, returns 5, and leaves. s1 still owns the bytes.</p></div>
+      <div class="rail blue" data-rail="0.4,0.72"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>at s1</em></div>
+      <div class="case">
+        <div class="region">Reads len</div>
+        <div class="num">5</div>
+        <p class="note-line">Then it leaves. s1 still owns the bytes.</p>
+      </div>
     </div>
+    <div class="plate"><i class="cap"></i><b>S1 STAYS THE OWNER</b><i class="cap"></i></div>
   </div>
+  <p class="foot">The borrow is not a second buffer. The call does not free hello.</p>
 </article>
 
 <article class="sheet" id="05-choice">
-  <header class="top">
-    <div class="kicker">Episode 05 · which parameter</div>
-    <h2>Owner, reader, or the one writer.</h2>
+  <header class="mast">
+    <div class="language">PARAM</div>
+    <div class="caption">Owner, reader, or the one writer.</div>
+    <div class="status">PICK</div>
   </header>
-  <div class="stacky">
-    <div class="pane rs">
-      <h3>Must own it · String</h3>
-      <div class="mem">
-        <div class="slot moved"><div class="slot-head"><b>caller</b><span class="chip bad">moved</span></div></div>
-        <div class="arrow"><span>move</span><i></i></div>
-        <div class="slot"><div class="slot-head"><b>parameter</b><span class="chip own">owner · will drop</span></div></div>
-      </div>
+  <div class="cut"></div>
+  <div class="field">
+    <div class="k">Must own it · String</div>
+    <div class="bus">
+      <div class="case moved"><div class="case-hd"><b>caller</b><span class="chip bad">moved</span></div></div>
+      <div class="rail" data-rail="0.1,0.32"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>move</em></div>
+      <div class="case"><div class="case-hd"><b>parameter</b><span class="chip own">owner · will drop</span></div></div>
     </div>
-    <div class="pane">
-      <h3 style="color:#73C7F9">Only reads · &amp;String</h3>
-      <div class="mem">
-        <div class="slot"><div class="slot-head"><b>caller</b><span class="chip own">stays owner</span></div></div>
-        <div class="arrow blue"><span>&amp;</span><i></i></div>
-        <div class="slot borrow"><div class="slot-head"><b>parameter</b><span class="chip info">read</span></div><p class="tiny"><span class="mono">push_str</span> here is E0596.</p></div>
-      </div>
+    <div class="k">Only reads · &amp;String</div>
+    <div class="bus">
+      <div class="case"><div class="case-hd"><b>caller</b><span class="chip own">stays owner</span></div></div>
+      <div class="rail blue" data-rail="0.34,0.55"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>&amp;</em></div>
+      <div class="case"><div class="case-hd"><b>parameter</b><span class="chip info">read</span></div><p class="note-line">push_str here is E0596.</p></div>
     </div>
-    <div class="pane rs">
-      <h3>Will write · &amp;mut String</h3>
-      <div class="mem">
-        <div class="slot"><div class="slot-head"><b>caller</b><span class="chip mute">blocked while borrowed</span></div></div>
-        <div class="arrow"><span>&amp;mut</span><i></i></div>
-        <div class="slot write"><div class="slot-head"><b>parameter</b><span class="chip own">one writer</span></div><p class="tiny">A second <span class="mono">&amp;mut</span> at the same time is E0499. An <span class="mono">&amp;</span> overlapping it is E0502.</p></div>
-      </div>
+    <div class="k">Will write · &amp;mut String</div>
+    <div class="bus">
+      <div class="case"><div class="case-hd"><b>caller</b><span class="chip">blocked while borrowed</span></div></div>
+      <div class="rail" data-rail="0.58,0.8"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>&amp;mut</em></div>
+      <div class="case"><div class="case-hd"><b>parameter</b><span class="chip own">one writer</span></div><p class="note-line">A second &amp;mut at the same time is E0499. An &amp; overlapping it is E0502.</p></div>
     </div>
   </div>
+  <p class="foot">The parameter type decides who owns the buffer when the call returns.</p>
 </article>
 
 <article class="sheet" id="05-timeline">
-  <header class="top">
-    <div class="kicker">Episode 05 · last use</div>
-    <h2>The shared borrows end at the assert. Then one &amp;mut is allowed.</h2>
+  <header class="mast">
+    <div class="language">LAST USE</div>
+    <div class="caption">The shared borrows end at the assert. Then one &amp;mut is allowed.</div>
+    <div class="status">NLL</div>
   </header>
-  <div class="stacky">
-    <div class="slot"><div class="slot-head"><b>1</b><span class="mono">let r1 = &amp;s</span><span class="chip info">shared</span></div></div>
-    <div class="slot"><div class="slot-head"><b>2</b><span class="mono">let r2 = &amp;s</span><span class="chip info">second shared</span></div></div>
-    <div class="slot"><div class="slot-head"><b>3</b><span class="mono">assert_eq!(r1, r2)</span><span class="chip ok">last use, both end</span></div></div>
-    <div class="slot write"><div class="slot-head"><b>4</b><span class="mono">let r3 = &amp;mut s</span><span class="chip own">writer allowed</span></div></div>
+  <div class="cut"></div>
+  <div class="field">
+    <div class="stack">
+      <div class="stage"><i class="engraving"></i><b>1</b><span class="meta">let r1 = &amp;s · shared</span></div>
+      <div class="rail down" data-rail="0.1,0.28"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+      <div class="stage"><i class="engraving"></i><b>2</b><span class="meta">let r2 = &amp;s · second shared</span></div>
+      <div class="rail down" data-rail="0.28,0.46"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+      <div class="stage"><i class="engraving"></i><b>3</b><span class="meta">assert_eq!(r1, r2) · last use, both end</span></div>
+      <div class="rail down" data-rail="0.46,0.68"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+      <div class="stage"><i class="engraving"></i><b>4</b><span class="meta">let r3 = &amp;mut s · writer allowed</span></div>
+    </div>
+    <div class="plate"><i class="cap"></i><b>BORROW ENDS AT LAST USE</b><i class="cap"></i></div>
   </div>
-  <p class="note">The borrow lasts through the last use of that reference, not automatically until the closing brace. Assigning <span class="mono">value = 3</span> while <span class="mono">borrowed</span> is still used is E0506.</p>
+  <p class="foot">The borrow lasts through the last use of that reference, not automatically until the closing brace. Assigning value = 3 while borrowed is still used is E0506.</p>
 </article>
 
 <article class="sheet" id="05-dangle">
-  <header class="top">
-    <div class="kicker">Episode 05 · dangle</div>
-    <h2>A reference to a local would point at a value the return just dropped.</h2>
-  </header>
-  <div class="compare">
-    <section class="pane bad">
-      <h3>fn dangle() -&gt; &amp;String · does not compile</h3>
-      <div class="gone">
-        <div class="region">dangle's frame, popped on return</div>
-        <div class="slot moved"><div class="slot-head"><b>s</b><span class="chip bad">dropped</span></div><div class="fields"><span>ptr</span><b>was hello</b><span>len</span><b>5</b></div></div>
-      </div>
-      <div class="gone"><div class="region">Heap</div><p class="tiny">drop freed the hello buffer as s ended.</p></div>
-      <p class="tiny">The returned <span class="mono">&amp;String</span> has nothing to point at. rustc reports E0106: the return type contains a borrowed value, but there is no value for it to be borrowed from.</p>
-    </section>
-    <section class="pane good">
-      <h3>fn no_dangle() -&gt; String</h3>
-      <div class="mem">
-        <div class="frame">
-          <div class="region">Caller</div>
-          <div class="slot"><div class="slot-head"><b>owned</b><span class="chip own">owner</span></div><div class="fields"><span>len</span><b>5</b></div></div>
+  <div class="cols">
+    <section>
+      <header class="mast">
+        <div class="language">DANGLE</div>
+        <div class="caption">fn dangle() -&gt; &amp;String</div>
+        <div class="status">E0106</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="gone">
+          <div class="region">dangle's frame, popped on return</div>
+          <div class="case-hd"><b>s</b><span class="chip bad">dropped</span></div>
+          <div class="fields"><span>ptr</span><b>was hello</b><span>len</span><b>5</b></div>
         </div>
-        <div class="arrow"><span>moved out</span><i></i></div>
-        <div class="heapbox"><div class="region">Still alive</div><div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div></div>
+        <div class="rail dead down" data-rail="0.15,0.4" data-max="0.48"><s></s><i></i><em>no</em></div>
+        <div class="gone">
+          <div class="region">Heap</div>
+          <p class="note-line">drop freed the hello buffer as s ended.</p>
+        </div>
+        <div class="plate"><b>DOES NOT COMPILE</b></div>
       </div>
-      <p class="tiny">The header itself moves to the caller. Nothing is dropped on the way out.</p>
+    </section>
+    <section>
+      <header class="mast">
+        <div class="language">NO_DANGLE</div>
+        <div class="caption">fn no_dangle() -&gt; String</div>
+        <div class="status">ALIVE</div>
+      </header>
+      <div class="cut"></div>
+      <div class="field">
+        <div class="bus">
+          <div class="case">
+            <div class="region">Caller</div>
+            <div class="case-hd"><b>owned</b><span class="chip own">owner</span></div>
+            <div class="fields"><span>len</span><b>5</b></div>
+          </div>
+          <div class="rail" data-rail="0.4,0.72"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>moved out</em></div>
+          <div class="well">
+            <div class="region">Still alive</div>
+            <div class="bytes"><span class="cell">h</span><span class="cell">e</span><span class="cell">l</span><span class="cell">l</span><span class="cell">o</span></div>
+          </div>
+        </div>
+        <div class="plate"><b>HEADER MOVES OUT</b></div>
+      </div>
     </section>
   </div>
+  <p class="foot">The returned &amp;String has nothing to point at. rustc reports E0106: the return type contains a borrowed value, but there is no value for it to be borrowed from. no_dangle moves the String header to the caller. Nothing is dropped on the way out.</p>
 </article>
 
 <article class="sheet" id="05-slice">
-  <header class="top">
-    <div class="kicker">Episode 05 · slice</div>
-    <h2>&amp;s[0..5] is a pointer and a length into the same buffer.</h2>
+  <header class="mast">
+    <div class="language">SLICE</div>
+    <div class="caption">&amp;s[0..5] is a pointer and a length into the same buffer.</div>
+    <div class="status">BYTES</div>
   </header>
-  <div class="mem">
-    <div class="frame">
-      <div class="region">Owner · String</div>
-      <div class="slot"><div class="slot-head"><b>s</b><span class="chip own">owner</span></div><div class="fields"><span>ptr</span><b>byte 0</b><span>len</span><b>11</b><span>cap</span><b>11</b></div></div>
-    </div>
-    <div class="arrow"><span>ptr</span><i></i></div>
-    <div class="heapbox">
-      <div class="region">Heap · indexes are bytes</div>
-      <div class="bytes">
-        <span class="cell a">h<i>0</i></span><span class="cell a">e<i>1</i></span><span class="cell a">l<i>2</i></span><span class="cell a">l<i>3</i></span><span class="cell a">o<i>4</i></span>
-        <span class="cell space">␣<i>5</i></span>
-        <span class="cell b">w<i>6</i></span><span class="cell b">o<i>7</i></span><span class="cell b">r<i>8</i></span><span class="cell b">l<i>9</i></span><span class="cell b">d<i>10</i></span>
+  <div class="cut"></div>
+  <div class="field">
+    <div class="bus">
+      <div class="case">
+        <div class="region">Owner · String</div>
+        <div class="case-hd"><b>s</b><span class="chip own">owner</span></div>
+        <div class="fields"><span>ptr</span><b>byte 0</b><span>len</span><b>11</b><span>cap</span><b>11</b></div>
+      </div>
+      <div class="rail" data-rail="0.08,0.24"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>ptr</em></div>
+      <div class="well">
+        <div class="region">Heap · indexes are bytes</div>
+        <div class="bytes">
+          <span class="cell a">h<i>0</i></span><span class="cell a">e<i>1</i></span><span class="cell a">l<i>2</i></span><span class="cell a">l<i>3</i></span><span class="cell a">o<i>4</i></span>
+          <span class="cell space">␣<i>5</i></span>
+          <span class="cell b">w<i>6</i></span><span class="cell b">o<i>7</i></span><span class="cell b">r<i>8</i></span><span class="cell b">l<i>9</i></span><span class="cell b">d<i>10</i></span>
+        </div>
       </div>
     </div>
+    <div class="cols">
+      <div class="case">
+        <div class="region">&amp;s[0..5] · &amp;str</div>
+        <div class="fields"><span>ptr</span><b>byte 0</b><span>len</span><b>5</b></div>
+        <p class="note-line">The word hello. End index 5 is one past the last byte. Not a copy.</p>
+      </div>
+      <div class="case">
+        <div class="region">&amp;s[6..11] · &amp;str</div>
+        <div class="fields"><span>ptr</span><b>byte 6</b><span>len</span><b>5</b></div>
+        <p class="note-line">The word world. The String owner is still s.</p>
+      </div>
+    </div>
+    <div class="plate"><i class="cap"></i><b>SAME BUFFER · NOT A COPY</b><i class="cap"></i></div>
   </div>
-  <div class="compare">
-    <section class="pane rs">
-      <h3>&amp;s[0..5] · &amp;str</h3>
-      <div class="fields"><span>ptr</span><b>byte 0</b><span>len</span><b>5</b></div>
-      <p class="tiny">The word hello. End index 5 is one past the last byte. Not a copy.</p>
-    </section>
-    <section class="pane">
-      <h3 style="color:#73C7F9">&amp;s[6..11] · &amp;str</h3>
-      <div class="fields"><span>ptr</span><b>byte 6</b><span>len</span><b>5</b></div>
-      <p class="tiny">The word world. The String owner is still s. <span class="mono">clear</span> while this slice is used is E0502.</p>
-    </section>
-  </div>
-  <p class="note"><span class="mono">"hello world"</span> is ASCII, so a byte index and a character index match. <span class="mono">&amp;s[0..1]</span> on <span class="mono">"héllo"</span> panics: é is more than one byte, and a slice must start and end on a character boundary.</p>
+  <p class="foot">"hello world" is ASCII, so a byte index and a character index match. &amp;s[0..1] on "héllo" panics: é is more than one byte, and a slice must start and end on a character boundary. clear while this slice is used is E0502.</p>
 </article>
 
 <article class="sheet" id="06-user">
-  <header class="top">
-    <div class="kicker">Episode 06 · User</div>
-    <h2>The struct holds two String headers. Each header has its own buffer.</h2>
+  <header class="mast">
+    <div class="language">USER</div>
+    <div class="caption">The struct holds two String headers. Each header has its own buffer.</div>
+    <div class="status">USER1</div>
   </header>
-  <div class="stacky">
-    <div class="frame">
+  <div class="cut"></div>
+  <div class="field">
+    <div class="case">
       <div class="region">user1 · the fields you named, not a promise about byte order</div>
-      <div class="compare">
-        <div class="slot"><div class="slot-head"><b>active</b><span>bool</span></div><div class="num">true</div></div>
-        <div class="slot"><div class="slot-head"><b>sign_in_count</b><span>u64</span></div><div class="num">1</div></div>
+      <div class="cols">
+        <div><div class="case-hd"><b>active</b><span class="chip">bool</span></div><div class="num">true</div></div>
+        <div><div class="case-hd"><b>sign_in_count</b><span class="chip">u64</span></div><div class="num">1</div></div>
       </div>
     </div>
-    <div class="mem">
-      <div class="slot"><div class="slot-head"><b>username</b><span>String</span><span class="chip own">owner</span></div><div class="fields"><span>len</span><b>15</b></div></div>
-      <div class="arrow"><span>ptr</span><i></i></div>
-      <div class="heapbox"><div class="pill">someusername123</div></div>
+    <div class="bus">
+      <div class="case">
+        <div class="case-hd"><b>username</b><span class="chip own">owner</span></div>
+        <div class="fields"><span>len</span><b>15</b></div>
+      </div>
+      <div class="rail" data-rail="0.15,0.42"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>ptr</em></div>
+      <div class="well"><b>someusername123</b></div>
     </div>
-    <div class="mem">
-      <div class="slot"><div class="slot-head"><b>email</b><span>String</span><span class="chip own">owner</span></div><div class="fields"><span>len</span><b>19</b></div></div>
-      <div class="arrow"><span>ptr</span><i></i></div>
-      <div class="heapbox"><div class="pill">someone@example.com</div></div>
+    <div class="bus">
+      <div class="case">
+        <div class="case-hd"><b>email</b><span class="chip own">owner</span></div>
+        <div class="fields"><span>len</span><b>19</b></div>
+      </div>
+      <div class="rail" data-rail="0.45,0.75"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>ptr</em></div>
+      <div class="well"><b>someone@example.com</b></div>
     </div>
+    <div class="plate"><i class="cap"></i><b>NOT A BYTE-ORDER PROMISE</b><i class="cap"></i></div>
   </div>
-  <p class="note"><span class="mono">user1.email = ...</span> needs <span class="mono">let mut user1</span>. You cannot mark one field <span class="mono">mut</span>. That assignment without <span class="mono">mut</span> is E0594.</p>
+  <p class="foot">user1.email = ... needs let mut user1. You cannot mark one field mut. That assignment without mut is E0594.</p>
 </article>
 
 <article class="sheet" id="06-update">
-  <header class="top">
-    <div class="kicker">Episode 06 · ..user1</div>
-    <h2>The new email is a new String. username moves. The Copy fields are copied.</h2>
+  <header class="mast">
+    <div class="language">UPDATE</div>
+    <div class="caption user1-title">user1 after the update</div>
+    <div class="status">..USER1</div>
   </header>
-  <div class="compare">
-    <section class="pane rs">
-      <h3>user1 after the update</h3>
-      <div class="slot"><div class="slot-head"><b>email</b><span class="chip own">still user1's</span></div><p class="tiny">someone@example.com</p></div>
-      <div class="slot moved"><div class="slot-head"><b>username</b><span class="chip bad">moved · E0382</span></div></div>
-      <div class="slot"><div class="slot-head"><b>active</b><span class="chip ok">copied · true</span></div></div>
-      <div class="slot"><div class="slot-head"><b>sign_in_count</b><span class="chip ok">copied · 1</span></div></div>
-    </section>
-    <section class="pane rs">
-      <h3>user2</h3>
-      <div class="mem">
-        <div class="slot"><div class="slot-head"><b>email</b><span class="chip own">new String</span></div></div>
-        <div class="arrow"><span>ptr</span><i></i></div>
-        <div class="heapbox"><div class="pill">another@example.com</div></div>
+  <div class="cut"></div>
+  <div class="field">
+    <div class="cols">
+      <div class="case">
+        <div class="case-hd"><b>email</b><span class="chip own">still user1's</span></div>
+        <p class="note-line">someone@example.com · len 19</p>
       </div>
-      <div class="mem">
-        <div class="slot"><div class="slot-head"><b>username</b><span class="chip own">moved here</span></div></div>
-        <div class="arrow"><span>ptr</span><i></i></div>
-        <div class="heapbox"><div class="pill">someusername123</div></div>
+      <div class="case">
+        <div class="case-hd"><b>email</b><span class="chip own">new String</span></div>
+        <p class="note-line">another@example.com · len 19</p>
       </div>
-    </section>
+    </div>
+    <div class="bus">
+      <div class="case moved user1-name">
+        <div class="case-hd"><b>username</b><span class="chip bad">moved · E0382</span></div>
+        <p class="note-line">user1 · len 15</p>
+      </div>
+      <div class="rail" data-rail="0.42,0.78"><s></s><i></i><b class="pkt"></b><b class="head"></b><em>move</em></div>
+      <div class="well">
+        <div class="region">user2</div>
+        <b>someusername123</b>
+      </div>
+    </div>
+    <div class="cols">
+      <div class="case"><div class="case-hd"><b>active</b><span class="chip ok">copied · true</span></div></div>
+      <div class="case"><div class="case-hd"><b>sign_in_count</b><span class="chip ok">copied · 1</span></div></div>
+    </div>
+    <div class="plate"><i class="cap"></i><b>COPY FIELDS STAY ON USER1</b><i class="cap"></i></div>
   </div>
-  <p class="note"><span class="mono">let user2 = User { email: String::from("another@example.com"), ..user1 }</span>. active and sign_in_count are Copy, so user1 can still read them.</p>
+  <p class="foot">let user2 = User { email: String::from("another@example.com"), ..user1 }. active and sign_in_count are Copy, so user1 can still read them. username moved. user1 keeps its email.</p>
 </article>
 
 <article class="sheet" id="06-receivers">
-  <header class="top">
-    <div class="kicker">Episode 06 · methods</div>
-    <h2>The receiver decides whether the caller keeps the Rectangle.</h2>
+  <header class="mast">
+    <div class="language">RECT1</div>
+    <div class="caption">The receiver decides whether the caller keeps the Rectangle.</div>
+    <div class="status">1500</div>
   </header>
-  <div class="frame">
-    <div class="region">rect1 · width 30, height 50</div>
-    <div class="compare">
-      <div class="slot"><div class="slot-head"><b>width</b><span>u32</span></div><div class="num">30</div></div>
-      <div class="slot"><div class="slot-head"><b>height</b><span>u32</span></div><div class="num">50</div></div>
+  <div class="cut"></div>
+  <div class="field">
+    <div class="case">
+      <div class="region">rect1 · width 30, height 50</div>
+      <div class="cols">
+        <div><div class="case-hd"><b>width</b><span class="chip">u32</span></div><div class="num">30</div></div>
+        <div><div class="case-hd"><b>height</b><span class="chip">u32</span></div><div class="num">50</div></div>
+      </div>
     </div>
+    <div class="stack">
+      <div class="stage"><i class="engraving"></i><b>&amp;self · area</b><span class="meta">reads 30 × 50 = 1500 · caller keeps rect1</span></div>
+      <div class="rail down" data-rail="0.15,0.38"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+      <div class="stage"><i class="engraving"></i><b>&amp;mut self · set_width</b><span class="meta">writes width · caller still owns rect1</span></div>
+      <div class="rail down" data-rail="0.4,0.62"><s></s><i></i><b class="pkt"></b><b class="head"></b></div>
+      <div class="stage bad"><i class="engraving"></i><b>self · into_width</b><span class="meta">takes rect1 · later use is E0382</span></div>
+    </div>
+    <div class="plate"><i class="cap"></i><b>30 × 50 = 1500</b><i class="cap"></i></div>
   </div>
-  <div class="compare three">
-    <section class="pane">
-      <h3 style="color:#73C7F9">&amp;self · area</h3>
-      <p>Reads both fields. 30 × 50 = 1500. The caller keeps rect1.</p>
-      <p class="tiny"><span class="mono">rect1.area()</span> and <span class="mono">(&amp;rect1).area()</span> are the same call.</p>
-    </section>
-    <section class="pane rs">
-      <h3>&amp;mut self · set_width</h3>
-      <p>Writes the width field. The caller still owns rect1 when the method returns.</p>
-    </section>
-    <section class="pane bad">
-      <h3>self · into_width</h3>
-      <p>Takes ownership of rect1. A later use of rect1 is E0382.</p>
-    </section>
-  </div>
-  <p class="note"><span class="mono">rect1.width</span> is the field 30. <span class="mono">rect1.width()</span> is the method, and it returns a bool: width &gt; 0. Parentheses choose the method.</p>
+  <p class="foot">rect1.area() and (&amp;rect1).area() are the same call. rect1.width is the field 30. rect1.width() is the method, and it returns a bool: width &gt; 0. Parentheses choose the method. can_hold uses &gt;, so equal sides are false.</p>
 </article>
 
 <script>
 (function () {
   function clamp(v) { return Math.max(0, Math.min(1, v)); }
   function seg(t, a, b) { return clamp((t - a) / (b - a)); }
-  function ease(t) { t = clamp(t); return 1 - Math.pow(1 - t, 3); }
-  function easeInOut(t) {
-    t = clamp(t);
-    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  }
+  function ease(t) { t = clamp(t); return t * t * (3 - 2 * t); }
   function list(root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); }
 
   function snapshot(sheet) {
     if (sheet._snap) return;
     var texts = [];
     var classes = [];
-    list(sheet, ".num, .pill, .chip, .region, .fields b, .slot-head b, h3").forEach(function (el) {
+    list(sheet, ".num, .pill, .chip, .region, .fields b, .case-hd b, .language, .status, .who, .user1-title").forEach(function (el) {
       texts.push([el, el.textContent]);
     });
-    list(sheet, ".heapbox, .slot, .cell").forEach(function (el) {
+    list(sheet, ".well, .heapbox, .case, .cell, .chip, .stage").forEach(function (el) {
       classes.push([el, el.className]);
     });
     sheet._snap = { texts: texts, classes: classes };
@@ -1404,269 +1860,145 @@
     snapshot(sheet);
     sheet._snap.texts.forEach(function (pair) { pair[0].textContent = pair[1]; });
     sheet._snap.classes.forEach(function (pair) { pair[0].className = pair[1]; });
-    list(sheet, ".arrow i, .num, .cell, .heapbox, .slot, .pane, .tool, .file, .frame, .pill, .gone").forEach(function (el) {
+    list(sheet, ".charge, .rail i, .rail .pkt, .rail .head, .cell, .bit, [data-lift]").forEach(function (el) {
       el.style.transform = "";
-      el.style.boxShadow = "";
       el.style.opacity = "";
-    });
-    list(sheet, ".dot").forEach(function (d) { d.style.opacity = "0"; });
-    var flyer = sheet.querySelector(":scope > .flyer");
-    if (flyer) flyer.style.opacity = "0";
-  }
-
-  function glow(el, amount, rgb) {
-    if (!el || amount <= 0.05) return;
-    var c = rgb || "243, 88, 21";
-    el.style.boxShadow = "0 0 0 1.5px rgba(" + c + "," + (0.35 + amount * 0.65) + "), 0 0 18px rgba(" + c + "," + (amount * 0.45) + ")";
-  }
-
-  function dotFor(arrow) {
-    var d = arrow.querySelector(":scope > .dot");
-    if (!d) {
-      d = document.createElement("span");
-      d.className = "dot";
-      arrow.appendChild(d);
-    }
-    return d;
-  }
-
-  function drawArrows(root, t, a, b) {
-    var arrows = list(root, ".arrow");
-    var n = arrows.length;
-    if (!n) return;
-    var span = (b - a) * (n === 1 ? 1 : 0.58);
-    arrows.forEach(function (arrow, idx) {
-      var start = n === 1 ? a : a + (idx / (n - 1)) * (b - a - span);
-      var p = ease(seg(t, start, start + span));
-      var line = arrow.querySelector("i");
-      line.style.transformOrigin = "left center";
-      line.style.transform = "scaleX(" + p + ")";
-      var d = dotFor(arrow);
-      d.style.top = (line.offsetTop + line.offsetHeight / 2) + "px";
-      d.style.left = (p * 100) + "%";
-      d.style.opacity = (p > 0.05 && p < 0.96) ? "1" : "0";
+      el.style.background = "";
+      el.style.left = "";
+      el.style.top = "";
     });
   }
 
-  function fly(sheet, from, to, p, label) {
-    if (!from || !to) return;
-    var flyer = sheet.querySelector(":scope > .flyer");
-    if (!flyer) {
-      flyer = document.createElement("div");
-      flyer.className = "flyer";
-      sheet.appendChild(flyer);
-    }
-    flyer.textContent = label || "move";
-    var s = sheet.getBoundingClientRect();
-    var ar = from.getBoundingClientRect();
-    var br = to.getBoundingClientRect();
-    var k = easeInOut(p);
-    var x = (ar.left + ar.width / 2) + ((br.left + br.width / 2) - (ar.left + ar.width / 2)) * k - s.left;
-    var y = (ar.top + ar.height / 2) + ((br.top + br.height / 2) - (ar.top + ar.height / 2)) * k - s.top;
-    var w = flyer.offsetWidth || 32;
-    var h = flyer.offsetHeight || 18;
-    flyer.style.transform = "translate(" + (x - w / 2) + "px, " + (y - h / 2) + "px)";
-    flyer.style.opacity = (p > 0.04 && p < 0.97) ? "1" : "0";
+  function drive(sheet, t) {
+    list(sheet, "[data-charge]").forEach(function (el) {
+      var w = el.getAttribute("data-charge").split(",").map(Number);
+      var p = ease(seg(t, w[0], w[1]));
+      el.style.transformOrigin = el.getAttribute("data-origin") || "left center";
+      el.style.transform = "scaleX(" + p + ")";
+      el.style.background = p > 0.98 ? "transparent" : "var(--orange)";
+    });
+    list(sheet, "[data-rail]").forEach(function (rail) {
+      var w = rail.getAttribute("data-rail").split(",").map(Number);
+      var max = rail.hasAttribute("data-max") ? Number(rail.getAttribute("data-max")) : 1;
+      var p = Math.min(max, ease(seg(t, w[0], w[1])));
+      var line = rail.querySelector("i");
+      var down = rail.classList.contains("down");
+      if (line) line.style.transform = down ? "scaleY(" + p + ")" : "scaleX(" + p + ")";
+      var pkt = rail.querySelector(".pkt");
+      if (pkt) {
+        var show = p > 0.04 && p < Math.min(0.97, max);
+        pkt.style.opacity = show ? "1" : "0";
+        if (down) pkt.style.top = (p * 100) + "%";
+        else pkt.style.left = (p * 100) + "%";
+      }
+      var head = rail.querySelector(".head");
+      if (head) head.style.opacity = p > 0.9 && max >= 1 ? "1" : "0";
+    });
+    list(sheet, "[data-bit]").forEach(function (bit) {
+      var w = bit.getAttribute("data-bit").split(",").map(Number);
+      var p = ease(seg(t, w[0], w[1]));
+      var bars = bit.parentElement.querySelectorAll(".bar");
+      var travel = 0;
+      if (bars.length > 1) travel = bars[bars.length - 1].offsetTop - bars[0].offsetTop;
+      bit.style.transform = "translateY(" + (p * travel) + "px)";
+      bit.style.opacity = p > 0.03 && p < 0.98 ? "1" : "0";
+    });
   }
 
-  function ride(sheet, els, t, a, b, label) {
-    if (!els || els.length < 2) return;
-    var p = seg(t, a, b);
-    if (p <= 0 || p >= 1) return;
-    var x = p * (els.length - 1);
-    var i = Math.min(els.length - 2, Math.floor(x));
-    fly(sheet, els[i], els[i + 1], Math.min(0.94, Math.max(0.06, x - i)), label);
-    glow(els[Math.round(x)], 0.85);
+  function setText(listNodes, value) {
+    listNodes.forEach(function (el) { el.textContent = value; });
   }
 
   var STORY = {
-    "01-toolchain": function (sheet, t) {
-      ride(sheet, list(sheet, ".pane.rs .tool"), t, 0.06, 0.48, "call");
-      ride(sheet, list(sheet, ".pair"), t, 0.5, 0.94, "same");
-    },
-    "01-cargo-run": function (sheet, t) { drawArrows(sheet, t, 0.06, 0.94); },
-    "01-files": function (sheet, t) {
-      ride(sheet, list(sheet, ".file"), t, 0.06, 0.62, "file");
-      glow(sheet.querySelectorAll(".pane")[1], seg(t, 0.66, 0.8) * (1 - seg(t, 0.9, 1)), "242, 182, 0");
-    },
-    "02-bindings": function (sheet, t) {
-      var num = sheet.querySelectorAll(".num")[1];
-      var slot = num.closest(".slot");
-      var u = seg(t, 0.32, 0.62);
-      num.textContent = u < 0.5 ? "0" : "1";
-      if (u > 0 && u < 1) {
-        glow(slot, Math.sin(u * Math.PI));
-        num.style.transform = "scale(" + (1 + Math.sin(u * Math.PI) * 0.14) + ")";
-      }
-    },
-    "02-const": function (sheet, t) {
-      drawArrows(sheet, t, 0.06, 0.4);
-      var pill = sheet.querySelector(".pill");
-      var u = seg(t, 0.42, 0.68);
-      pill.textContent = u < 0.5 ? "debug: false" : "debug: true";
-      if (u > 0 && u < 1) glow(pill, Math.sin(u * Math.PI), "115, 199, 249");
-    },
-    "02-shadow": function (sheet, t) {
-      ride(sheet, list(sheet, ".steps > .frame, .steps > .mem"), t, 0.06, 0.72, "let x");
-      drawArrows(sheet, t, 0.62, 0.96);
-    },
-    "02-cast": function (sheet, t) {
-      ride(sheet, list(sheet, ".pane"), t, 0.04, 0.78, "as");
-      glow(sheet.querySelector(".cell.a"), seg(t, 0.78, 0.9) * (1 - seg(t, 0.96, 1)));
-    },
-    "03-nested": function (sheet, t) { drawArrows(sheet, t, 0.1, 0.88); },
-    "03-i32-call": function (sheet, t) {
-      var n = sheet.querySelectorAll(".pane")[1].querySelector(".num");
-      var u = seg(t, 0.36, 0.66);
-      n.textContent = u < 0.5 ? "1" : "2";
-      if (u > 0 && u < 1) {
-        glow(n.closest(".slot"), Math.sin(u * Math.PI));
-        n.style.transform = "scale(" + (1 + Math.sin(u * Math.PI) * 0.12) + ")";
-      }
-    },
-    "03-assign": function (sheet, t) {
-      ride(sheet, list(sheet, ".pane"), t, 0.1, 0.62, "()");
-      var unit = sheet.querySelector(".unit");
-      glow(unit && unit.closest(".slot"), seg(t, 0.58, 0.76) * (1 - seg(t, 0.9, 1)), "242, 182, 0");
-    },
-    "03-block": function (sheet, t) { ride(sheet, list(sheet, ".pane"), t, 0.12, 0.78, "value"); },
-    "03-return": function (sheet, t) { ride(sheet, list(sheet, ".pane"), t, 0.08, 0.9, "i32"); },
-    "03-if": function (sheet, t) { ride(sheet, list(sheet, ".pane"), t, 0.06, 0.92, "if"); },
-    "04-scope": function (sheet, t) {
-      drawArrows(sheet, t, 0.05, 0.4);
-      var heap = sheet.querySelector(".pane.rs .heapbox");
-      var u = seg(t, 0.48, 0.8);
-      if (u > 0.4) heap.classList.add("freed");
-      glow(heap, u > 0 && u < 0.95 ? Math.sin(Math.min(1, u) * Math.PI) * 0.8 : 0, "255, 112, 130");
-    },
-    "04-push": function (sheet, t) {
-      drawArrows(sheet, t, 0.04, 0.32);
-      var mems = sheet.querySelectorAll(".mem");
-      var len = mems[1].querySelectorAll(".fields b")[1];
-      var cells = list(mems[1], ".cell");
-      var u = seg(t, 0.36, 0.9);
-      var shown = 5 + Math.round(8 * ease(u));
-      len.textContent = String(shown);
-      if (u > 0 && u < 1) glow(len.closest(".slot"), 0.45);
-      cells.forEach(function (cell, i) {
-        cell.style.opacity = i < shown ? "1" : "0.2";
-        if (i === shown - 1 && u > 0 && u < 1) glow(cell, 1);
+    "01-cargo-run": function (sheet, t) {
+      var cycle = (t * 2) % 1;
+      var p = cycle < 0.7 ? ease(cycle / 0.7) : 1;
+      list(sheet, ".js-machine .charge").forEach(function (el, i) {
+        var local = clamp((p - i * 0.15) / 0.72);
+        el.style.transformOrigin = i % 2 ? "right center" : "left center";
+        el.style.transform = "scaleX(" + local + ")";
+        el.style.background = local > 0.98 ? "transparent" : "var(--orange)";
       });
     },
-    "04-copy-int": function (sheet, t) {
-      var slots = sheet.querySelectorAll(".slot");
-      fly(sheet, slots[0], slots[1], seg(t, 0.16, 0.74), "5");
-      glow(slots[1], seg(t, 0.68, 0.84) * (1 - seg(t, 0.94, 1)), "117, 219, 140");
+    "02-bindings": function (sheet, t) {
+      setText(list(sheet, ".count"), t < 0.55 ? "0" : "1");
     },
-    "04-move": function (sheet, t) {
-      drawArrows(sheet, t, 0.05, 0.5);
-      var slots = sheet.querySelectorAll(".slot");
-      fly(sheet, slots[0], slots[2], seg(t, 0.32, 0.78), "ptr");
-      glow(slots[1], seg(t, 0.62, 0.82), "255, 112, 130");
+    "02-const": function (sheet, t) {
+      var pill = sheet.querySelector(".pill");
+      if (pill) pill.textContent = t < 0.48 ? "debug: false" : "debug: true";
     },
-    "04-alias": function (sheet, t) {
-      var panes = list(sheet, ".pane");
-      ride(sheet, panes, t, 0.08, 0.42, "name");
-      drawArrows(sheet, t, 0.4, 0.82);
+    "03-i32-call": function (sheet, t) {
+      setText(list(sheet, ".n"), t < 0.55 ? "1" : "2");
     },
-    "04-reassign": function (sheet, t) {
-      drawArrows(sheet, t, 0.08, 0.55);
-      var heaps = sheet.querySelectorAll(".heapbox");
-      fly(sheet, heaps[0], heaps[1], seg(t, 0.28, 0.78), "drop");
+    "04-push": function (sheet, t) {
+      var u = seg(t, 0.32, 0.82);
+      var shown = t < 0.32 ? 5 : Math.round(5 + u * 8);
+      setText(list(sheet, ".len"), String(shown));
+      list(sheet, ".after .cell").forEach(function (cell, i) {
+        cell.style.opacity = i < shown ? "1" : "0.22";
+      });
     },
-    "04-clone": function (sheet, t) {
-      drawArrows(sheet, t, 0.06, 0.62);
-      var heaps = sheet.querySelectorAll(".heapbox");
-      fly(sheet, heaps[0], heaps[1], seg(t, 0.34, 0.82), "clone");
-    },
-    "04-copy-move": function (sheet, t) { ride(sheet, list(sheet, ".pane"), t, 0.06, 0.92, "pick"); },
-    "04-tuple": function (sheet, t) {
-      var slots = sheet.querySelectorAll(".pane.good .slot");
-      fly(sheet, slots[0], slots[1], seg(t, 0.1, 0.46), "copy");
-      drawArrows(sheet, t, 0.42, 0.78);
+    "04-scope": function (sheet, t) {
+      var heap = sheet.querySelector(".string-heap");
+      var region = sheet.querySelector(".string-heap .region");
+      if (!heap) return;
+      if (t >= 0.62) {
+        heap.classList.add("freed");
+        if (region) region.textContent = "Freed when this frame ends";
+      }
     },
     "04-takes": function (sheet, t) {
-      drawArrows(sheet, t, 0.08, 0.36);
-      var name = sheet.querySelector(".mem .slot-head b");
-      var region = sheet.querySelector(".mem .frame .region");
-      var heap = sheet.querySelector(".heapbox");
-      var heapRegion = heap.querySelector(".region");
+      var name = sheet.querySelector(".who");
+      var region = sheet.querySelector(".callee");
+      var heapR = sheet.querySelector(".heap-region");
+      var heap = sheet.querySelector(".string-heap");
       if (t < 0.32) {
         name.textContent = "s";
         region.textContent = "main · before the call";
-        heapRegion.textContent = "Heap buffer";
+        heapR.textContent = "Heap buffer";
+        heap.classList.remove("freed");
       } else if (t < 0.6) {
-        heapRegion.textContent = "Still alive inside the call";
-        glow(sheet.querySelector(".slot.moved"), seg(t, 0.32, 0.5), "255, 112, 130");
+        name.textContent = "some_string";
+        region.textContent = "takes_ownership · callee frame";
+        heapR.textContent = "Still alive inside the call";
+        heap.classList.remove("freed");
       } else {
+        name.textContent = "some_string";
+        region.textContent = "takes_ownership · callee frame";
+        heapR.textContent = "Freed when this frame ends";
         heap.classList.add("freed");
-        glow(heap, seg(t, 0.6, 0.78) * (1 - seg(t, 0.9, 1)), "255, 112, 130");
       }
     },
-    "04-makes-copy": function (sheet, t) {
-      var slots = sheet.querySelectorAll(".slot");
-      fly(sheet, slots[0], slots[1], seg(t, 0.18, 0.76), "5");
-    },
-    "04-gives-back": function (sheet, t) {
-      drawArrows(sheet, t, 0.08, 0.72);
-      fly(sheet, sheet.querySelector(".frame .slot"), sheet.querySelector(".mem .slot"), seg(t, 0.4, 0.86), "move");
-    },
-    "04-length": function (sheet, t) {
-      drawArrows(sheet, t, 0.1, 0.46);
-      glow(sheet.querySelector(".gone"), seg(t, 0.5, 0.7) * (1 - seg(t, 0.88, 1)), "255, 112, 130");
-    },
-    "05-borrow": function (sheet, t) { drawArrows(sheet, t, 0.08, 0.86); },
-    "05-choice": function (sheet, t) {
-      drawArrows(sheet, t, 0.08, 0.9);
-      ride(sheet, list(sheet, ".stacky > .pane"), t, 0.08, 0.9, "param");
-    },
-    "05-timeline": function (sheet, t) { ride(sheet, list(sheet, ".stacky > .slot"), t, 0.06, 0.92, "use"); },
-    "05-dangle": function (sheet, t) {
-      glow(sheet.querySelector(".pane.bad"), seg(t, 0.06, 0.24) * (1 - seg(t, 0.4, 0.52)), "255, 112, 130");
-      drawArrows(sheet, t, 0.3, 0.68);
-      glow(sheet.querySelector(".heapbox"), seg(t, 0.6, 0.78) * (1 - seg(t, 0.92, 1)), "117, 219, 140");
-    },
     "05-slice": function (sheet, t) {
-      drawArrows(sheet, t, 0.04, 0.26);
-      var cells = list(sheet, ".cell");
-      cells.forEach(function (c) { c.classList.remove("a", "b"); });
-      var hello = ease(seg(t, 0.28, 0.58));
-      var world = ease(seg(t, 0.58, 0.9));
-      cells.forEach(function (c, i) {
-        if (i < 5 && hello * 5 > i) c.classList.add("a");
-        if (i >= 6 && world * 5 > i - 6) c.classList.add("b");
-        if (hello > 0 && hello < 1 && Math.abs(hello * 5 - i) < 0.7) glow(c, 1);
-        if (world > 0 && world < 1 && Math.abs(6 + world * 5 - i) < 0.7) glow(c, 1, "115, 199, 249");
+      var cells = list(sheet, ".well .cell");
+      var u1 = seg(t, 0.22, 0.52);
+      var u2 = seg(t, 0.52, 0.84);
+      cells.forEach(function (cell, i) {
+        cell.classList.remove("a", "b");
+        if (i <= 4 && u1 >= (i + 1) / 5) cell.classList.add("a");
+        if (i >= 6 && u2 >= (i - 5) / 5) cell.classList.add("b");
       });
     },
-    "06-user": function (sheet, t) { drawArrows(sheet, t, 0.12, 0.8); },
     "06-update": function (sheet, t) {
-      drawArrows(sheet, t, 0.12, 0.78);
-      var slot = sheet.querySelector(".slot.moved");
+      var slot = sheet.querySelector(".user1-name");
       var chip = slot.querySelector(".chip");
-      var u = seg(t, 0.34, 0.64);
-      if (u < 0.5) {
+      var title = sheet.querySelector(".user1-title");
+      if (t < 0.48) {
         slot.classList.remove("moved");
         chip.className = "chip own";
         chip.textContent = "owner";
-        sheet.querySelector(".pane h3").textContent = "user1 before the update";
+        title.textContent = "user1 before the update";
       }
-      var dest = sheet.querySelectorAll(".pane")[1].querySelectorAll(".mem")[1];
-      fly(sheet, slot, dest, seg(t, 0.3, 0.72), "move");
-      if (u >= 0.5) glow(slot, Math.min(1, (u - 0.5) * 2), "255, 112, 130");
-    },
-    "06-receivers": function (sheet, t) {
-      ride(sheet, list(sheet, ".compare.three > .pane"), t, 0.1, 0.92, "self");
     }
   };
 
   window.renderFrame = function (id, t) {
     var sheet = document.getElementById(id);
     restore(sheet);
-    (STORY[id] || function (node, time) { drawArrows(node, time, 0.1, 0.85); })(sheet, t);
+    drive(sheet, t);
+    if (STORY[id]) STORY[id](sheet, t);
   };
 })();
-
 </script>
 </body>
 </html>

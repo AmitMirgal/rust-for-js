@@ -289,99 +289,49 @@
   .fields span { color: var(--muted); }
   .rail {
     position: relative;
-    width: 92px;
-    height: 36px;
+    width: 64px;
+    height: 14px;
     flex: none;
   }
-  .rail s, .rail i {
+  .rail s, .rail .head, .rail em { display: none; }
+  .rail i {
     position: absolute;
     left: 0;
-    right: 8px;
-    top: 24px;
+    right: 0;
+    top: 6px;
     height: 0;
-    border-top: 1.5px dashed var(--metal);
-  }
-  .rail i {
-    border-top: 2px solid var(--ink);
-    transform: scaleX(0);
+    border-top: 1.5px solid var(--ink);
     transform-origin: left center;
   }
   .rail .pkt {
     position: absolute;
     z-index: 3;
-    top: 24px;
+    top: 6px;
     left: 0;
-    width: 9px;
-    height: 9px;
-    margin: -5px 0 0 -5px;
-    border: 2px solid var(--paper);
-    border-radius: 50%;
-    background: var(--ink);
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    background: var(--orange);
     opacity: 0;
   }
-  .rail .head {
-    position: absolute;
-    top: 24px;
-    right: 0;
-    margin-top: -4px;
-    border-style: solid;
-    border-width: 4px 0 4px 7px;
-    border-color: transparent transparent transparent var(--ink);
-    opacity: 0;
-  }
-  .rail em {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 2px;
-    color: var(--muted);
-    font-size: 10px;
-    font-style: normal;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-align: center;
-    text-transform: uppercase;
-  }
-  .rail.down { width: 36px; height: 34px; }
-  .rail.down s, .rail.down i {
-    left: 50%;
+  .rail.down { width: 14px; height: 22px; }
+  .rail.down i {
+    left: 6px;
     right: auto;
     top: 0;
     width: 0;
     height: 100%;
     border-top: 0;
-    border-left: 1.5px dashed var(--metal);
-  }
-  .rail.down i {
-    border-left: 2px solid var(--ink);
-    transform: scaleY(0);
+    border-left: 1.5px solid var(--ink);
     transform-origin: top center;
   }
-  .rail.down .pkt { left: 50%; top: 0; }
-  .rail.down .head {
-    top: auto;
-    right: auto;
-    bottom: 0;
-    left: 50%;
-    margin: 0 0 -2px -4px;
-    border-width: 7px 4px 0 4px;
-    border-color: var(--ink) transparent transparent transparent;
-  }
-  .rail.down em {
-    left: 16px;
-    right: auto;
-    width: 72px;
-    text-align: left;
-    top: 2px;
-  }
+  .rail.down .pkt { left: 6px; top: 0; }
   .rail.blue i { border-top-color: var(--blue); }
-  .rail.blue.down i { border-left-color: var(--blue); }
+  .rail.blue.down i { border-left-color: var(--blue); border-top: 0; }
   .rail.blue .pkt { background: var(--blue); }
-  .rail.blue .head { border-left-color: var(--blue); }
-  .rail.blue.down .head { border-top-color: var(--blue); border-left-color: transparent; }
   .rail.dead i { border-top-style: dashed; border-top-color: var(--orange); }
-  .rail.dead.down i { border-left-style: dashed; border-left-color: var(--orange); border-top: 0; }
-  .rail.dead .pkt, .rail.dead .head { display: none; }
+  .rail.dead.down i { border-top: 0; border-left-style: dashed; border-left-color: var(--orange); }
+  .rail.dead .pkt { display: none; }
   .bytes { display: flex; flex-wrap: nowrap; gap: 4px; }
   .cell {
     min-width: 26px;
@@ -1883,7 +1833,9 @@
       var p = Math.min(max, ease(seg(t, w[0], w[1])));
       var line = rail.querySelector("i");
       var down = rail.classList.contains("down");
-      if (line) line.style.transform = down ? "scaleY(" + p + ")" : "scaleX(" + p + ")";
+      var dead = rail.classList.contains("dead");
+      var scale = dead ? p : 1;
+      if (line) line.style.transform = down ? "scaleY(" + scale + ")" : "scaleX(" + scale + ")";
       var pkt = rail.querySelector(".pkt");
       if (pkt) {
         var show = p > 0.04 && p < Math.min(0.97, max);
@@ -1891,8 +1843,6 @@
         if (down) pkt.style.top = (p * 100) + "%";
         else pkt.style.left = (p * 100) + "%";
       }
-      var head = rail.querySelector(".head");
-      if (head) head.style.opacity = p > 0.9 && max >= 1 ? "1" : "0";
     });
     list(sheet, "[data-bit]").forEach(function (bit) {
       var w = bit.getAttribute("data-bit").split(",").map(Number);

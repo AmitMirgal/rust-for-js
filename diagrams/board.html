@@ -36,6 +36,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
+    position: relative;
   }
   .top { display: flex; flex-direction: column; gap: 4px; }
   .kicker {
@@ -219,6 +220,37 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     font-weight: 700;
+    position: relative;
+  }
+  .dot {
+    position: absolute;
+    z-index: 3;
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 -4px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 10px currentColor;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .flyer {
+    position: absolute;
+    z-index: 6;
+    left: 0;
+    top: 0;
+    width: 10px;
+    height: 10px;
+    margin: 0;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--orange);
+    box-shadow: 0 0 0 5px rgba(243, 88, 21, 0.22), 0 0 16px rgba(243, 88, 21, 0.95);
+    pointer-events: none;
+    opacity: 0;
+    overflow: hidden;
+    color: transparent;
+    font-size: 0;
   }
   .arrow i {
     display: block;
@@ -1346,232 +1378,295 @@
 
 <script>
 (function () {
-  function groupFlow(el) {
-    var beats = [];
-    var kids = Array.prototype.slice.call(el.children);
-    for (var i = 0; i < kids.length; i++) {
-      var cur = kids[i];
-      if (cur.matches(".arrow")) {
-        var nxt = kids[i + 1];
-        beats.push(nxt ? [cur, nxt] : [cur]);
-        if (nxt) i++;
-      } else {
-        beats.push([cur]);
-      }
-    }
-    return beats;
+  function clamp(v) { return Math.max(0, Math.min(1, v)); }
+  function seg(t, a, b) { return clamp((t - a) / (b - a)); }
+  function ease(t) { t = clamp(t); return 1 - Math.pow(1 - t, 3); }
+  function easeInOut(t) {
+    t = clamp(t);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   }
+  function list(root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); }
 
-  function groupSteps(kids) {
-    var beats = [];
-    for (var i = 0; i < kids.length; i++) {
-      if (kids[i].matches(".step-label") && kids[i + 1] && !kids[i + 1].matches(".step-label")) {
-        var parts = kids[i + 1].matches(".flow, .compare") ? groupFlow(kids[i + 1]) : [[kids[i + 1]]];
-        parts[0] = [kids[i]].concat(parts[0]);
-        beats = beats.concat(parts);
-        i++;
-      } else if (kids[i].matches(".flow, .compare")) {
-        beats = beats.concat(groupFlow(kids[i]));
-      } else {
-        beats.push([kids[i]]);
-      }
-    }
-    return beats;
-  }
-
-  function buildGeneric(sheet) {
-    var beats = [];
-    var skip = new Set();
-    var kids = Array.prototype.filter.call(sheet.children, function (el) {
-      return !el.matches(".top, .legend");
+  function snapshot(sheet) {
+    if (sheet._snap) return;
+    var texts = [];
+    var classes = [];
+    list(sheet, ".num, .pill, .chip, .region, .fields b, .slot-head b, h3").forEach(function (el) {
+      texts.push([el, el.textContent]);
     });
-    for (var i = 0; i < kids.length; i++) {
-      var el = kids[i];
-      if (skip.has(el)) continue;
-      if (el.matches(".note")) {
-        beats.push([el]);
-        continue;
-      }
-      if (el.matches(".compare, .flow")) {
-        beats = beats.concat(groupFlow(el));
-        continue;
-      }
-      if (el.matches(".steps, .stacky")) {
-        beats = beats.concat(groupSteps(Array.prototype.slice.call(el.children)));
-        continue;
-      }
-      if (el.matches(".step-label") && kids[i + 1] && !kids[i + 1].matches(".step-label, .note")) {
-        var nxt = kids[i + 1];
-        var parts = nxt.matches(".flow, .compare") ? groupFlow(nxt) : [[nxt]];
-        parts[0] = [el].concat(parts[0]);
-        beats = beats.concat(parts);
-        skip.add(nxt);
-        continue;
-      }
-      beats.push([el]);
-    }
-    return beats;
+    list(sheet, ".heapbox, .slot, .cell").forEach(function (el) {
+      classes.push([el, el.className]);
+    });
+    sheet._snap = { texts: texts, classes: classes };
   }
 
-  var CUSTOM = {
-    "02-bindings": function (sheet) {
-      var panes = Array.prototype.slice.call(sheet.querySelectorAll(".compare > .pane"));
-      return [[panes[0]], [panes[1]], [panes[1]], [panes[2]], [sheet.querySelector(".note")]];
-    },
-    "02-const": function (sheet) {
-      var panes = Array.prototype.slice.call(sheet.querySelectorAll(".compare > .pane"));
-      return [[panes[0]], [panes[0]], [panes[1]]];
-    },
-    "03-i32-call": function (sheet) {
-      var panes = Array.prototype.slice.call(sheet.querySelectorAll(".compare > .pane"));
-      return [[panes[0]], [panes[1]], [panes[1]], [sheet.querySelector(".note")]];
-    },
-    "04-copy-int": function (sheet) {
-      var slots = Array.prototype.slice.call(sheet.querySelectorAll(".slot"));
-      return [[slots[0]], [slots[1]], [sheet.querySelector(".note")]];
-    },
-    "04-takes": function (sheet) {
-      var moved = sheet.querySelector(".slot.moved");
-      var mem = sheet.querySelector(".mem");
-      return [[mem], [moved, mem], [moved, mem], [sheet.querySelector(".note")]];
-    },
-    "06-update": function (sheet) {
-      var panes = Array.prototype.slice.call(sheet.querySelectorAll(".compare > .pane"));
-      var mems = Array.prototype.slice.call(panes[1].querySelectorAll(":scope > .mem"));
-      return [[panes[0]], [panes[1], mems[0]], [mems[1]], [sheet.querySelector(".note")]];
-    }
-  };
+  function restore(sheet) {
+    snapshot(sheet);
+    sheet._snap.texts.forEach(function (pair) { pair[0].textContent = pair[1]; });
+    sheet._snap.classes.forEach(function (pair) { pair[0].className = pair[1]; });
+    list(sheet, ".arrow i, .num, .cell, .heapbox, .slot, .pane, .tool, .file, .frame, .pill, .gone").forEach(function (el) {
+      el.style.transform = "";
+      el.style.boxShadow = "";
+      el.style.opacity = "";
+    });
+    list(sheet, ".dot").forEach(function (d) { d.style.opacity = "0"; });
+    var flyer = sheet.querySelector(":scope > .flyer");
+    if (flyer) flyer.style.opacity = "0";
+  }
 
-  function build(sheet) {
-    var beats = (CUSTOM[sheet.id] || buildGeneric)(sheet);
-    return beats.filter(function (beat) {
-      return beat.every(Boolean);
+  function glow(el, amount, rgb) {
+    if (!el || amount <= 0.05) return;
+    var c = rgb || "243, 88, 21";
+    el.style.boxShadow = "0 0 0 1.5px rgba(" + c + "," + (0.35 + amount * 0.65) + "), 0 0 18px rgba(" + c + "," + (amount * 0.45) + ")";
+  }
+
+  function dotFor(arrow) {
+    var d = arrow.querySelector(":scope > .dot");
+    if (!d) {
+      d = document.createElement("span");
+      d.className = "dot";
+      arrow.appendChild(d);
+    }
+    return d;
+  }
+
+  function drawArrows(root, t, a, b) {
+    var arrows = list(root, ".arrow");
+    var n = arrows.length;
+    if (!n) return;
+    var span = (b - a) * (n === 1 ? 1 : 0.58);
+    arrows.forEach(function (arrow, idx) {
+      var start = n === 1 ? a : a + (idx / (n - 1)) * (b - a - span);
+      var p = ease(seg(t, start, start + span));
+      var line = arrow.querySelector("i");
+      line.style.transformOrigin = "left center";
+      line.style.transform = "scaleX(" + p + ")";
+      var d = dotFor(arrow);
+      d.style.top = (line.offsetTop + line.offsetHeight / 2) + "px";
+      d.style.left = (p * 100) + "%";
+      d.style.opacity = (p > 0.05 && p < 0.96) ? "1" : "0";
     });
   }
 
-  function setText(el, value) {
-    if (!el) return;
-    if (el.dataset.orig == null) el.dataset.orig = el.textContent;
-    el.textContent = value;
+  function fly(sheet, from, to, p, label) {
+    if (!from || !to) return;
+    var flyer = sheet.querySelector(":scope > .flyer");
+    if (!flyer) {
+      flyer = document.createElement("div");
+      flyer.className = "flyer";
+      sheet.appendChild(flyer);
+    }
+    flyer.textContent = label || "move";
+    var s = sheet.getBoundingClientRect();
+    var ar = from.getBoundingClientRect();
+    var br = to.getBoundingClientRect();
+    var k = easeInOut(p);
+    var x = (ar.left + ar.width / 2) + ((br.left + br.width / 2) - (ar.left + ar.width / 2)) * k - s.left;
+    var y = (ar.top + ar.height / 2) + ((br.top + br.height / 2) - (ar.top + ar.height / 2)) * k - s.top;
+    var w = flyer.offsetWidth || 32;
+    var h = flyer.offsetHeight || 18;
+    flyer.style.transform = "translate(" + (x - w / 2) + "px, " + (y - h / 2) + "px)";
+    flyer.style.opacity = (p > 0.04 && p < 0.97) ? "1" : "0";
   }
 
-  function keepClass(el) {
-    if (el && el.dataset.origClass == null) el.dataset.origClass = el.className;
+  function ride(sheet, els, t, a, b, label) {
+    if (!els || els.length < 2) return;
+    var p = seg(t, a, b);
+    if (p <= 0 || p >= 1) return;
+    var x = p * (els.length - 1);
+    var i = Math.min(els.length - 2, Math.floor(x));
+    fly(sheet, els[i], els[i + 1], Math.min(0.94, Math.max(0.06, x - i)), label);
+    glow(els[Math.round(x)], 0.85);
   }
 
-  function prep(sheet) {
-    sheet.querySelectorAll("[data-orig]").forEach(function (el) {
-      el.textContent = el.dataset.orig;
-    });
-    sheet.querySelectorAll("[data-orig-class]").forEach(function (el) {
-      el.className = el.dataset.origClass;
-    });
-  }
-
-  var MUT = {
-    "02-bindings": function (sheet, index, last) {
+  var STORY = {
+    "01-toolchain": function (sheet, t) {
+      ride(sheet, list(sheet, ".pane.rs .tool"), t, 0.06, 0.48, "call");
+      ride(sheet, list(sheet, ".pair"), t, 0.5, 0.94, "same");
+    },
+    "01-cargo-run": function (sheet, t) { drawArrows(sheet, t, 0.06, 0.94); },
+    "01-files": function (sheet, t) {
+      ride(sheet, list(sheet, ".file"), t, 0.06, 0.62, "file");
+      glow(sheet.querySelectorAll(".pane")[1], seg(t, 0.66, 0.8) * (1 - seg(t, 0.9, 1)), "242, 182, 0");
+    },
+    "02-bindings": function (sheet, t) {
       var num = sheet.querySelectorAll(".num")[1];
-      if (last) return;
-      if (index < 2) setText(num, "0");
-      else if (index === 2) setText(num, "1");
+      var slot = num.closest(".slot");
+      var u = seg(t, 0.32, 0.62);
+      num.textContent = u < 0.5 ? "0" : "1";
+      if (u > 0 && u < 1) {
+        glow(slot, Math.sin(u * Math.PI));
+        num.style.transform = "scale(" + (1 + Math.sin(u * Math.PI) * 0.14) + ")";
+      }
     },
-    "02-const": function (sheet, index, last) {
+    "02-const": function (sheet, t) {
+      drawArrows(sheet, t, 0.06, 0.4);
       var pill = sheet.querySelector(".pill");
-      if (last) return;
-      if (index === 0) setText(pill, "debug: false");
-      else if (index === 1) setText(pill, "debug: true");
+      var u = seg(t, 0.42, 0.68);
+      pill.textContent = u < 0.5 ? "debug: false" : "debug: true";
+      if (u > 0 && u < 1) glow(pill, Math.sin(u * Math.PI), "115, 199, 249");
     },
-    "03-i32-call": function (sheet, index, last) {
-      var next = sheet.querySelectorAll(".pane")[0].querySelectorAll(".slot")[1];
+    "02-shadow": function (sheet, t) {
+      ride(sheet, list(sheet, ".steps > .frame, .steps > .mem"), t, 0.06, 0.72, "let x");
+      drawArrows(sheet, t, 0.62, 0.96);
+    },
+    "02-cast": function (sheet, t) {
+      ride(sheet, list(sheet, ".pane"), t, 0.04, 0.78, "as");
+      glow(sheet.querySelector(".cell.a"), seg(t, 0.78, 0.9) * (1 - seg(t, 0.96, 1)));
+    },
+    "03-nested": function (sheet, t) { drawArrows(sheet, t, 0.1, 0.88); },
+    "03-i32-call": function (sheet, t) {
       var n = sheet.querySelectorAll(".pane")[1].querySelector(".num");
-      if (index < 2) next.classList.add("beat-wait");
-      if (last) return;
-      if (index < 2) setText(n, "1");
-      else setText(n, "2");
+      var u = seg(t, 0.36, 0.66);
+      n.textContent = u < 0.5 ? "1" : "2";
+      if (u > 0 && u < 1) {
+        glow(n.closest(".slot"), Math.sin(u * Math.PI));
+        n.style.transform = "scale(" + (1 + Math.sin(u * Math.PI) * 0.12) + ")";
+      }
     },
-    "04-scope": function (sheet, index) {
-      if (index < 2) return;
+    "03-assign": function (sheet, t) {
+      ride(sheet, list(sheet, ".pane"), t, 0.1, 0.62, "()");
+      var unit = sheet.querySelector(".unit");
+      glow(unit && unit.closest(".slot"), seg(t, 0.58, 0.76) * (1 - seg(t, 0.9, 1)), "242, 182, 0");
+    },
+    "03-block": function (sheet, t) { ride(sheet, list(sheet, ".pane"), t, 0.12, 0.78, "value"); },
+    "03-return": function (sheet, t) { ride(sheet, list(sheet, ".pane"), t, 0.08, 0.9, "i32"); },
+    "03-if": function (sheet, t) { ride(sheet, list(sheet, ".pane"), t, 0.06, 0.92, "if"); },
+    "04-scope": function (sheet, t) {
+      drawArrows(sheet, t, 0.05, 0.4);
       var heap = sheet.querySelector(".pane.rs .heapbox");
-      keepClass(heap);
-      heap.classList.add("freed");
+      var u = seg(t, 0.48, 0.8);
+      if (u > 0.4) heap.classList.add("freed");
+      glow(heap, u > 0 && u < 0.95 ? Math.sin(Math.min(1, u) * Math.PI) * 0.8 : 0, "255, 112, 130");
     },
-    "04-takes": function (sheet, index) {
-      var b = sheet.querySelector(".mem .slot-head b");
+    "04-push": function (sheet, t) {
+      drawArrows(sheet, t, 0.04, 0.32);
+      var mems = sheet.querySelectorAll(".mem");
+      var len = mems[1].querySelectorAll(".fields b")[1];
+      var cells = list(mems[1], ".cell");
+      var u = seg(t, 0.36, 0.9);
+      var shown = 5 + Math.round(8 * ease(u));
+      len.textContent = String(shown);
+      if (u > 0 && u < 1) glow(len.closest(".slot"), 0.45);
+      cells.forEach(function (cell, i) {
+        cell.style.opacity = i < shown ? "1" : "0.2";
+        if (i === shown - 1 && u > 0 && u < 1) glow(cell, 1);
+      });
+    },
+    "04-copy-int": function (sheet, t) {
+      var slots = sheet.querySelectorAll(".slot");
+      fly(sheet, slots[0], slots[1], seg(t, 0.16, 0.74), "5");
+      glow(slots[1], seg(t, 0.68, 0.84) * (1 - seg(t, 0.94, 1)), "117, 219, 140");
+    },
+    "04-move": function (sheet, t) {
+      drawArrows(sheet, t, 0.05, 0.5);
+      var slots = sheet.querySelectorAll(".slot");
+      fly(sheet, slots[0], slots[2], seg(t, 0.32, 0.78), "ptr");
+      glow(slots[1], seg(t, 0.62, 0.82), "255, 112, 130");
+    },
+    "04-alias": function (sheet, t) {
+      var panes = list(sheet, ".pane");
+      ride(sheet, panes, t, 0.08, 0.42, "name");
+      drawArrows(sheet, t, 0.4, 0.82);
+    },
+    "04-reassign": function (sheet, t) {
+      drawArrows(sheet, t, 0.08, 0.55);
+      var heaps = sheet.querySelectorAll(".heapbox");
+      fly(sheet, heaps[0], heaps[1], seg(t, 0.28, 0.78), "drop");
+    },
+    "04-clone": function (sheet, t) {
+      drawArrows(sheet, t, 0.06, 0.62);
+      var heaps = sheet.querySelectorAll(".heapbox");
+      fly(sheet, heaps[0], heaps[1], seg(t, 0.34, 0.82), "clone");
+    },
+    "04-copy-move": function (sheet, t) { ride(sheet, list(sheet, ".pane"), t, 0.06, 0.92, "pick"); },
+    "04-tuple": function (sheet, t) {
+      var slots = sheet.querySelectorAll(".pane.good .slot");
+      fly(sheet, slots[0], slots[1], seg(t, 0.1, 0.46), "copy");
+      drawArrows(sheet, t, 0.42, 0.78);
+    },
+    "04-takes": function (sheet, t) {
+      drawArrows(sheet, t, 0.08, 0.36);
+      var name = sheet.querySelector(".mem .slot-head b");
       var region = sheet.querySelector(".mem .frame .region");
       var heap = sheet.querySelector(".heapbox");
       var heapRegion = heap.querySelector(".region");
-      if (index === 0) {
-        setText(b, "s");
-        setText(region, "main · before the call");
-        setText(heapRegion, "Heap buffer");
-        return;
+      if (t < 0.32) {
+        name.textContent = "s";
+        region.textContent = "main · before the call";
+        heapRegion.textContent = "Heap buffer";
+      } else if (t < 0.6) {
+        heapRegion.textContent = "Still alive inside the call";
+        glow(sheet.querySelector(".slot.moved"), seg(t, 0.32, 0.5), "255, 112, 130");
+      } else {
+        heap.classList.add("freed");
+        glow(heap, seg(t, 0.6, 0.78) * (1 - seg(t, 0.9, 1)), "255, 112, 130");
       }
-      if (index === 1) {
-        setText(heapRegion, "Still alive inside the call");
-        return;
-      }
-      keepClass(heap);
-      heap.classList.add("freed");
     },
-    "05-slice": function (sheet, index) {
-      var cells = Array.prototype.slice.call(sheet.querySelectorAll(".cell"));
-      cells.forEach(keepClass);
-      if (index === 0) cells.forEach(function (c) { c.classList.remove("a", "b"); });
-      else if (index === 1) cells.forEach(function (c) { c.classList.remove("b"); });
+    "04-makes-copy": function (sheet, t) {
+      var slots = sheet.querySelectorAll(".slot");
+      fly(sheet, slots[0], slots[1], seg(t, 0.18, 0.76), "5");
     },
-    "06-update": function (sheet, index) {
-      if (index >= 2) return;
-      var pane = sheet.querySelector(".pane");
-      var slot = pane.querySelector(".slot.moved");
+    "04-gives-back": function (sheet, t) {
+      drawArrows(sheet, t, 0.08, 0.72);
+      fly(sheet, sheet.querySelector(".frame .slot"), sheet.querySelector(".mem .slot"), seg(t, 0.4, 0.86), "move");
+    },
+    "04-length": function (sheet, t) {
+      drawArrows(sheet, t, 0.1, 0.46);
+      glow(sheet.querySelector(".gone"), seg(t, 0.5, 0.7) * (1 - seg(t, 0.88, 1)), "255, 112, 130");
+    },
+    "05-borrow": function (sheet, t) { drawArrows(sheet, t, 0.08, 0.86); },
+    "05-choice": function (sheet, t) {
+      drawArrows(sheet, t, 0.08, 0.9);
+      ride(sheet, list(sheet, ".stacky > .pane"), t, 0.08, 0.9, "param");
+    },
+    "05-timeline": function (sheet, t) { ride(sheet, list(sheet, ".stacky > .slot"), t, 0.06, 0.92, "use"); },
+    "05-dangle": function (sheet, t) {
+      glow(sheet.querySelector(".pane.bad"), seg(t, 0.06, 0.24) * (1 - seg(t, 0.4, 0.52)), "255, 112, 130");
+      drawArrows(sheet, t, 0.3, 0.68);
+      glow(sheet.querySelector(".heapbox"), seg(t, 0.6, 0.78) * (1 - seg(t, 0.92, 1)), "117, 219, 140");
+    },
+    "05-slice": function (sheet, t) {
+      drawArrows(sheet, t, 0.04, 0.26);
+      var cells = list(sheet, ".cell");
+      cells.forEach(function (c) { c.classList.remove("a", "b"); });
+      var hello = ease(seg(t, 0.28, 0.58));
+      var world = ease(seg(t, 0.58, 0.9));
+      cells.forEach(function (c, i) {
+        if (i < 5 && hello * 5 > i) c.classList.add("a");
+        if (i >= 6 && world * 5 > i - 6) c.classList.add("b");
+        if (hello > 0 && hello < 1 && Math.abs(hello * 5 - i) < 0.7) glow(c, 1);
+        if (world > 0 && world < 1 && Math.abs(6 + world * 5 - i) < 0.7) glow(c, 1, "115, 199, 249");
+      });
+    },
+    "06-user": function (sheet, t) { drawArrows(sheet, t, 0.12, 0.8); },
+    "06-update": function (sheet, t) {
+      drawArrows(sheet, t, 0.12, 0.78);
+      var slot = sheet.querySelector(".slot.moved");
       var chip = slot.querySelector(".chip");
-      keepClass(slot);
-      slot.classList.remove("moved");
-      keepClass(chip);
-      chip.className = "chip own";
-      setText(chip, "owner");
-      setText(pane.querySelector("h3"), "user1 before the update");
-      var oks = pane.querySelectorAll(".chip.ok");
-      setText(oks[0], "true");
-      setText(oks[1], "1");
+      var u = seg(t, 0.34, 0.64);
+      if (u < 0.5) {
+        slot.classList.remove("moved");
+        chip.className = "chip own";
+        chip.textContent = "owner";
+        sheet.querySelector(".pane h3").textContent = "user1 before the update";
+      }
+      var dest = sheet.querySelectorAll(".pane")[1].querySelectorAll(".mem")[1];
+      fly(sheet, slot, dest, seg(t, 0.3, 0.72), "move");
+      if (u >= 0.5) glow(slot, Math.min(1, (u - 0.5) * 2), "255, 112, 130");
+    },
+    "06-receivers": function (sheet, t) {
+      ride(sheet, list(sheet, ".compare.three > .pane"), t, 0.1, 0.92, "self");
     }
   };
 
-  window.applyBeat = function (id, index, phase) {
+  window.renderFrame = function (id, t) {
     var sheet = document.getElementById(id);
-    var beats = sheet._beats || (sheet._beats = build(sheet));
-    var last = beats.length - 1;
-    if (index > last) index = last;
-    prep(sheet);
-    sheet.querySelectorAll(".beat-wait").forEach(function (el) { el.classList.remove("beat-wait"); });
-    sheet.querySelectorAll(".hot").forEach(function (el) { el.classList.remove("hot"); });
-    sheet.querySelectorAll(".grow").forEach(function (el) { el.classList.remove("grow"); });
-    sheet.querySelectorAll(".freed").forEach(function (el) { el.classList.remove("freed"); });
-
-    var first = new Map();
-    var all = new Set();
-    beats.forEach(function (els, i) {
-      els.forEach(function (el) {
-        all.add(el);
-        if (!first.has(el)) first.set(el, i);
-      });
-    });
-    var shown = new Set();
-    for (var i = 0; i <= index; i++) beats[i].forEach(function (el) { shown.add(el); });
-    all.forEach(function (el) {
-      el.classList.toggle("beat-wait", !shown.has(el));
-      if (first.get(el) === index && shown.has(el)) el.classList.add("hot");
-    });
-    if (phase === "in") {
-      (beats[index] || []).forEach(function (el) {
-        if (first.get(el) !== index) return;
-        var arrows = el.matches(".arrow") ? [el] : Array.prototype.slice.call(el.querySelectorAll(".arrow"));
-        arrows.forEach(function (a) { a.classList.add("grow"); });
-      });
-    }
-    if (MUT[id]) MUT[id](sheet, index, index === last);
-    return beats.length;
+    restore(sheet);
+    (STORY[id] || function (node, time) { drawArrows(node, time, 0.1, 0.85); })(sheet, t);
   };
 })();
+
 </script>
 </body>
 </html>
